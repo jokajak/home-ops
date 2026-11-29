@@ -48,7 +48,7 @@ runtime deployment.
    | `mindroom credentials` | `registration_token` | Token-gated human and agent registration |
    | `mindroom credentials` | `api_key` | Runtime dashboard/API login |
    | `mindroom credentials` | `sandbox_proxy_token` | Runtime-to-worker authentication |
-   | `authentik-client-mindroom` | Login username/password | Generated OIDC client ID/secret |
+   | `authentik-client-mindroom` | `client_id`, `client_secret` (secure note) | Generated OIDC client ID/secret |
    | `mindroom litellm` | `litellm_api_key` | Dedicated LiteLLM virtual key; replace `replace-me` |
 
 3. Mint the Mindroom virtual key in the existing LiteLLM UI, allowing

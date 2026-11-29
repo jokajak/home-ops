@@ -9,13 +9,24 @@ resource "random_password" "client_secret" {
   override_special = "_=+-,~"
 }
 
-resource "bitwarden_item_login" "this_oidc_client" {
+# A secure note, not a login: login items take part in browser autofill, and these
+# random client pairs should never be offered on a sign-in page. Consumers read them
+# through the `bitwarden-fields` ClusterSecretStore (properties client_id/client_secret).
+resource "bitwarden_item_secure_note" "this_oidc_client" {
   organization_id = var.organization_id
   collection_ids  = [var.collection_id]
 
-  name     = "authentik-client-${var.application}"
-  username = random_password.client_id.result
-  password = random_password.client_secret.result
+  name = "authentik-client-${var.application}"
+
+  field {
+    name = "client_id"
+    text = random_password.client_id.result
+  }
+
+  field {
+    name   = "client_secret"
+    hidden = random_password.client_secret.result
+  }
 
   field {
     name    = "terraform"

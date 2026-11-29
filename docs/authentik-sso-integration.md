@@ -49,7 +49,8 @@ Mirror `application_grafana.tf`:
 
 1. **OIDC client creds** — `module "<app>_oidc_creds" { source = "./oidc_creds"; application = "<app>"; organization_id = var.organization_id; collection_id = var.collection_id }`.
    This generates a client_id/secret and stores them in Bitwarden item **`authentik-client-<app>`**
-   (username = client_id, password = client_secret).
+   — a secure note (not a login, so it is never offered for browser autofill) with custom
+   fields `client_id` and `client_secret`.
 2. **OAuth2 provider** — `authentik_provider_oauth2.<app>_oauth`:
    - `client_id`/`client_secret` from the module.
    - `authorization_flow = authentik_flow.provider-authorization-implicit-consent.uuid`,
@@ -68,7 +69,10 @@ Mirror `application_grafana.tf`:
 ### B. App side — `kubernetes/apps/<ns>/<app>/`
 
 1. **Pull the client creds** via an `ExternalSecret` from Bitwarden item `authentik-client-<app>`
-   (`username` → client_id, `password` → client_secret), exposed to the app as env/secret.
+   through the **`bitwarden-fields`** store (properties `client_id` / `client_secret`),
+   exposed to the app as env/secret. If the same ExternalSecret also reads login items, keep
+   `bitwarden-login` as its store and override just these entries with
+   `sourceRef.storeRef` (see `kubernetes/apps/productivity/homebox/app/externalsecret.yaml`).
 2. **Configure the OIDC client** in the HelmRelease values:
    - Issuer / endpoints under `https://auth.${SECRET_DOMAIN}/application/o/<slug>/`
      (`.../authorize/`, `.../token/`, `.../userinfo/`, end-session `.../end-session/`).
