@@ -87,6 +87,12 @@ spec:
               HBOX_OPTIONS_ALLOW_LOCAL_LOGIN: "false"
               HBOX_OPTIONS_ALLOW_REGISTRATION: "false"
               HBOX_OPTIONS_ALLOW_ANALYTICS: "false"
+              # Attachment upload cap in MB (default 10, too small for scanned
+              # manuals and phone photos). The internal ingress already has
+              # proxy-body-size: 0, so this is the only limit. Go buffers the
+              # multipart form in memory up to this size, so keep it well under
+              # the container's memory limit.
+              HBOX_WEB_MAX_UPLOAD_SIZE: "50"
             envFrom:
               # HBOX_DATABASE_USERNAME / _PASSWORD, HBOX_OIDC_CLIENT_ID / _SECRET
               - secretRef:
