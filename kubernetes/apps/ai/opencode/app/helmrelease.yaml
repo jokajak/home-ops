@@ -30,6 +30,7 @@ spec:
             workingDir: /workspace
             env:
               HOME: /workspace
+              OPENCODE_CONFIG: /etc/opencode/opencode.json
               XDG_CONFIG_HOME: /workspace/.config
               XDG_DATA_HOME: /workspace/.local/share
               XDG_CACHE_HOME: /workspace/.cache
@@ -101,6 +102,6 @@ spec:
         advancedMounts:
           main:
             app:
-              - path: /workspace/.config/opencode/opencode.json
+              - path: /etc/opencode/opencode.json
                 subPath: opencode.json
                 readOnly: true
