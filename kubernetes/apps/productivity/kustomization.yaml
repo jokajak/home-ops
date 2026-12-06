@@ -10,5 +10,6 @@ resources:
   - ./outline/ks.yaml
   - ./paperless/ks.yaml
   - ./sure/ks.yaml
+  - ./sure-sync/ks.yaml
   - ./vikunja/ks.yaml
   - ./wallos/ks.yaml
