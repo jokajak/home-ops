@@ -1,0 +1,23 @@
+---
+# Only in-cluster sources reach the pod directly. LAN callers (the laptop's
+# agents) arrive through the internal ingress controller, which is itself an
+# in-cluster pod, so `cluster` admits them without opening the pod to the LAN.
+# Any workload may call it, because consumers live in several namespaces and
+# the API key is the real gate. Narrow this to named consumers if the key ever
+# stops being enough.
+#
+# Egress is unrestricted: the pod downloads its weights from huggingface.co at
+# startup, and that host sits behind a CDN whose addresses change.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: embeddings-cluster-only
+  namespace: ai
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: embeddings
+  ingress:
+    # `cluster` covers every pod plus the nodes, so kubelet probes still land.
+    - fromEntities:
+        - cluster

@@ -1,0 +1,23 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.26.1-standalone-strict/persistentvolumeclaim-v1.json
+# Model weights cache for the embeddings service (HUGGINGFACE_HUB_CACHE=/data).
+#
+# A cache, not data: ~1.2 GB of safetensors that TEI re-downloads from
+# huggingface.co if the claim is empty. It exists so a restart or reschedule
+# is a quick load from NFS instead of a fresh download.
+#
+# nfs-csi, like every claim in this namespace, so the pod is not welded to the
+# node that first bound it (openebs-hostpath would be). Deliberately NOT backed
+# up and NOT prune-protected: losing it costs one download, nothing more.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: embeddings-cache
+  namespace: ai
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: nfs-csi
