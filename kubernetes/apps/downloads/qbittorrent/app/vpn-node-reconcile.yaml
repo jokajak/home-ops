@@ -1,0 +1,124 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: qbittorrent-vpn-reconcile
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: qbittorrent-vpn-reconcile
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: qbittorrent-vpn-reconcile
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: qbittorrent-vpn-reconcile
+subjects:
+  - kind: ServiceAccount
+    name: qbittorrent-vpn-reconcile
+    namespace: downloads
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: qbittorrent-vpn-reconcile
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 60
+      template:
+        spec:
+          serviceAccountName: qbittorrent-vpn-reconcile
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: reconcile
+              image: docker.io/library/python:3.14-alpine
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+              command:
+                - python
+                - -B
+                - -c
+                - |
+                  import json
+                  import ssl
+                  import urllib.parse
+                  import urllib.request
+                  from pathlib import Path
+
+                  sa = Path("/var/run/secrets/kubernetes.io/serviceaccount")
+                  context = ssl.create_default_context(cafile=str(sa / "ca.crt"))
+                  headers = {
+                      "Authorization": "Bearer " + (sa / "token").read_text().strip(),
+                      "Content-Type": "application/json",
+                  }
+
+                  def api(path, method="GET", body=None):
+                      request = urllib.request.Request(
+                          "https://kubernetes.default.svc" + path,
+                          headers=headers, method=method,
+                          data=json.dumps(body).encode() if body is not None else None,
+                      )
+                      with urllib.request.urlopen(request, context=context, timeout=10) as response:
+                          return json.load(response)
+
+                  def pods(namespace, app):
+                      query = urllib.parse.urlencode({"labelSelector": "app.kubernetes.io/name=" + app})
+                      return api(f"/api/v1/namespaces/{namespace}/pods?{query}")["items"]
+
+                  def active(pod):
+                      return not pod["metadata"].get("deletionTimestamp") and pod["spec"].get("nodeName")
+
+                  gateways = [p for p in pods("vpn", "vpn-gateway") if active(p)]
+                  if len(gateways) != 1 or not any(
+                      c["type"] == "Ready" and c["status"] == "True"
+                      for c in gateways[0]["status"].get("conditions", [])
+                  ):
+                      print("No unique ready VPN gateway; skipping")
+                      raise SystemExit(0)
+
+                  node = gateways[0]["spec"]["nodeName"]
+                  # Reconcile DNS first, then its consumer, using their existing affinity.
+                  for namespace, app in (("vpn", "vpn-dns"), ("downloads", "qbittorrent")):
+                      for pod in pods(namespace, app):
+                          meta = pod["metadata"]
+                          # Ignore this CronJob's own pods and other non-Deployment workloads.
+                          if not any(o["kind"] == "ReplicaSet" and o.get("controller")
+                                     for o in meta.get("ownerReferences", [])):
+                              continue
+                          if not active(pod) or pod["spec"]["nodeName"] == node:
+                              continue
+                          print(f"Deleting {namespace}/{meta['name']} on {pod['spec']['nodeName']}; VPN is on {node}")
+                          api(f"/api/v1/namespaces/{namespace}/pods/" + meta["name"], "DELETE", {
+                              "apiVersion": "v1",
+                              "kind": "DeleteOptions",
+                              "preconditions": {"uid": meta["uid"]},
+                          })
