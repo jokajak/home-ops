@@ -37,7 +37,7 @@ spec:
           app:
             image:
               repository: ghcr.io/gethomepage/homepage
-              tag: v2.7.0
+              tag: v2.9.1
             env:
               TZ: America/New_York
               # Required since v1: any request whose Host header is not listed
