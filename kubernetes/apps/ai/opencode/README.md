@@ -12,14 +12,15 @@ work via GitHub.
    replace the sentinel in Bitwarden item opencode litellm, field litellm_api_key.
    Do not use a master key. To add cloud models later, explicitly add their
    aliases to the key and opencode.json.
-3. Merge the PR. The OpenCode image workflow builds the toolchain image on main.
-   Ensure the GHCR package is public or configure an image pull secret through
-   the usual secret mechanism. Flux may retry image pulls until the build finishes.
+3. Build and publish the OpenCode image from https://github.com/jokajak/containers
+   before switching the HelmRelease to it. Ensure the GHCR package is public or
+   configure an image pull secret through the usual secret mechanism.
 4. Open https://opencode.${SECRET_DOMAIN}/ using Basic auth username opencode
    and the generated password in opencode credentials / server_password.
-5. Clone a test repository from the terminal into /workspace. GitHub write
-   credentials are deliberately not provisioned; configure a narrowly scoped
-   credential when needed. Do not share this server with untrusted users.
+5. Clone a test repository over HTTPS from the terminal into /workspace.
+   The custom image includes gh and a system Git credential helper that uses
+   GH_TOKEN when supplied. Use a narrowly scoped GitHub credential.
+   Do not share this server with untrusted users.
 
 The 10Gi NFS claim holds the workspace and session data. This is a single
 replica, not a multi-tenant sandbox. The pod is non-root, has no Kubernetes
