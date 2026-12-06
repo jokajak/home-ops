@@ -106,17 +106,19 @@ spec:
                       raise SystemExit(0)
 
                   node = gateways[0]["spec"]["nodeName"]
-                  for pod in pods("downloads", "qbittorrent"):
-                      meta = pod["metadata"]
-                      # Ignore this CronJob's own pods and other non-Deployment workloads.
-                      if not any(o["kind"] == "ReplicaSet" and o.get("controller")
-                                 for o in meta.get("ownerReferences", [])):
-                          continue
-                      if not active(pod) or pod["spec"]["nodeName"] == node:
-                          continue
-                      print(f"Deleting {meta['name']} on {pod['spec']['nodeName']}; VPN is on {node}")
-                      api("/api/v1/namespaces/downloads/pods/" + meta["name"], "DELETE", {
-                          "apiVersion": "v1",
-                          "kind": "DeleteOptions",
-                          "preconditions": {"uid": meta["uid"]},
-                      })
+                  # Reconcile DNS first, then its consumer, using their existing affinity.
+                  for namespace, app in (("vpn", "vpn-dns"), ("downloads", "qbittorrent")):
+                      for pod in pods(namespace, app):
+                          meta = pod["metadata"]
+                          # Ignore this CronJob's own pods and other non-Deployment workloads.
+                          if not any(o["kind"] == "ReplicaSet" and o.get("controller")
+                                     for o in meta.get("ownerReferences", [])):
+                              continue
+                          if not active(pod) or pod["spec"]["nodeName"] == node:
+                              continue
+                          print(f"Deleting {namespace}/{meta['name']} on {pod['spec']['nodeName']}; VPN is on {node}")
+                          api(f"/api/v1/namespaces/{namespace}/pods/" + meta["name"], "DELETE", {
+                              "apiVersion": "v1",
+                              "kind": "DeleteOptions",
+                              "preconditions": {"uid": meta["uid"]},
+                          })
