@@ -20,3 +20,4 @@ resources:
   # Local text embeddings (Qwen3-Embedding-0.6B on TEI, CPU). Cluster-internal,
   # standalone: callers use it directly, not through litellm.
   - ./embeddings/ks.yaml
+  - ./opencode/ks.yaml
