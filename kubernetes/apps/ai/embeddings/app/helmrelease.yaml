@@ -1,0 +1,136 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2beta2.schema.json
+#
+# Local text embeddings: Qwen3-Embedding-0.6B served by Hugging Face's
+# text-embeddings-inference (TEI) on CPU.
+#
+# Standalone on purpose. It is not wired through hearthai's LiteLLM: callers
+# talk to it directly at http://embeddings.ai.svc.cluster.local:8080 using the
+# OpenAI-compatible POST /v1/embeddings (the `model` field is ignored; there
+# is one model). Bearer auth is the API_KEY from embeddings-secret.
+#
+# Why this model: best English retrieval quality that is reasonable on these
+# CPU-only nodes (MTEB eng v2 ~70; Apache-2.0; 32k context; 1024-dim vectors,
+# which pgvector indexes fine). See docs/plans/2026-12-06-local-embeddings.md
+# for the alternatives and why they lost.
+#
+# ⚠️ Changing the model (or its revision to one with new weights) changes
+# every vector. Anything that stored embeddings has to re-embed. The pin below
+# is a commit on huggingface.co, so it only moves when someone moves it.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: embeddings
+  namespace: ai
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 3.7.3
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+      interval: 30m
+  maxHistory: 2
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    controllers:
+      embeddings:
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          # The TEI CPU image is x86_64 only (Intel MKL). The two RPi4s are out.
+          nodeSelector:
+            kubernetes.io/arch: amd64
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+        containers:
+          app:
+            image:
+              repository: ghcr.io/huggingface/text-embeddings-inference
+              tag: cpu-1.10.1
+            args:
+              - --model-id=Qwen/Qwen3-Embedding-0.6B
+              - --revision=97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3
+              - --port=8080
+              # Truncate over-long inputs instead of returning 413. Callers
+              # chunk documents anyway; one oversized chunk should not fail
+              # the whole batch.
+              - --auto-truncate
+              # One household, a handful of callers: keep batches small so a
+              # bulk re-index does not pin every core on the node for minutes.
+              - --max-client-batch-size=32
+              - --max-batch-tokens=8192
+            env:
+              TZ: "${TIMEZONE:=America/New_York}"
+              HF_HUB_DISABLE_TELEMETRY: "1"
+              # Where weights are cached: the embeddings-cache claim (pvc.yaml),
+              # so restarts load from NFS instead of re-downloading 1.2 GB.
+              HUGGINGFACE_HUB_CACHE: /data
+            envFrom:
+              - secretRef:
+                  name: embeddings-secret
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+            # TCP, not HTTP: TEI only opens its port after the weights are
+            # downloaded and warmed up, so an open port *is* readiness, and it
+            # sidesteps whether /health sits behind the API key.
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket: &tcp
+                    port: 8080
+                  periodSeconds: 10
+                  # First boot downloads ~1.2 GB; allow 10 minutes.
+                  failureThreshold: 60
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket: *tcp
+                  periodSeconds: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket: *tcp
+                  periodSeconds: 15
+            # bf16 weights load as fp32 on CPU (~2.4 GB) plus activations.
+            # Trial sizing, not a measured peak; adjust after a re-index.
+            # No CPU limit: throttling an embedding batch only makes it slower.
+            resources:
+              requests:
+                cpu: 250m
+                memory: 3Gi
+              limits:
+                memory: 4Gi
+    service:
+      app:
+        controller: embeddings
+        ports:
+          http:
+            port: 8080
+    persistence:
+      data:
+        existingClaim: embeddings-cache
+        globalMounts:
+          - path: /data
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
