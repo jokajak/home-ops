@@ -24,7 +24,7 @@ spec:
         containers:
           app:
             image:
-              repository: ghcr.io/jokajak/home-ops-opencode
+              repository: ghcr.io/jokajak/opencode
               tag: "2.4.5"
             args: [serve, --hostname, "0.0.0.0", --port, "4096"]
             workingDir: /workspace
