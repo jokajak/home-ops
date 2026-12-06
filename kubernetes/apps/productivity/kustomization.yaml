@@ -9,5 +9,6 @@ resources:
   - ./mygarage/ks.yaml
   - ./outline/ks.yaml
   - ./paperless/ks.yaml
+  - ./sure/ks.yaml
   - ./vikunja/ks.yaml
   - ./wallos/ks.yaml
