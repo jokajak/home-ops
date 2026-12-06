@@ -18,12 +18,16 @@ encryption layer or proxy is introduced; retain the generated Rails secret.
 5. Verify the configured model and endpoint in Sure's AI settings. Do not
    configure Anthropic, Jev, commercial API keys, or cloud assistants.
    Document embeddings select pgvector instead of hosted OpenAI vector storage.
-   They require the vector extension and a local-finance-embed model on LiteLLM;
-   leave document search unused until those are ready, and allow only that local
-   model on the Sure key when enabling it.
+   Embeddings go directly to the shared TEI service from #1563 at
+   `http://embeddings.ai.svc.cluster.local:8080/v1`, using Qwen3-Embedding-0.6B
+   (1024 dimensions) and the existing Bitwarden `embeddings credentials` key.
+   No embedding model or additional permission is needed in LiteLLM.
+   Verify the service is healthy and pgvector is available in shared CNPG
+   before enabling document search. Changing embedding weights requires re-indexing.
    PDF vision is disabled pending a suitable local model.
 6. Test with synthetic data, then stop local inference and confirm AI errors
    instead of falling back. Check LiteLLM routing and logs before real data.
+   Test document indexing and search against TEI, including failure when TEI is unavailable.
 
 ## Validation
 
