@@ -65,7 +65,7 @@ spec:
               EMBEDDING_MODEL: local-finance-embed
             envFrom: &secrets
               - secretRef:
-                  name: sure-pg-secret
+                  name: sure-db-app-secret
               - secretRef:
                   name: sure-app-secret
             probes:
@@ -107,6 +107,7 @@ spec:
         containers:
           app:
             image: *image
+            command: ["/rails/bin/docker-entrypoint"]
             args: ["bundle", "exec", "sidekiq"]
             env: *env
             envFrom: *secrets
