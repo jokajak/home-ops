@@ -63,6 +63,7 @@ spec:
               AI_RESPONSE_TIMEOUT: "900"
               EMBEDDING_URI_BASE: http://hearthai-litellm.ai.svc.cluster.local:4000/v1
               EMBEDDING_MODEL: local-finance-embed
+              VECTOR_STORE_PROVIDER: pgvector
             envFrom: &secrets
               - secretRef:
                   name: sure-db-app-secret
