@@ -67,6 +67,26 @@ spec:
         ports:
           http:
             port: 8000
+    ingress:
+      app:
+        enabled: true
+        className: internal
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Sure Sync
+          gethomepage.dev/group: Productivity
+          gethomepage.dev/description: Local transaction ingestion
+        hosts:
+          - host: &host sure-sync.${SECRET_DOMAIN:=internal}
+            paths:
+              - path: /
+                pathType: Prefix
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts: [*host]
+            secretName: wildcard-cert-tls
     persistence:
       data:
         enabled: true
