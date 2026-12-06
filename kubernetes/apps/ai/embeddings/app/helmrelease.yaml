@@ -5,9 +5,14 @@
 # text-embeddings-inference (TEI) on CPU.
 #
 # Standalone on purpose. It is not wired through hearthai's LiteLLM: callers
-# talk to it directly at http://embeddings.ai.svc.cluster.local:8080 using the
-# OpenAI-compatible POST /v1/embeddings (the `model` field is ignored; there
-# is one model). Bearer auth is the API_KEY from embeddings-secret.
+# talk to it directly using the OpenAI-compatible POST /v1/embeddings (the
+# `model` field is ignored; there is one model):
+#
+#   in-cluster   http://embeddings.ai.svc.cluster.local:8080/v1
+#   LAN          https://embeddings.<domain>/v1  (internal ingress, for the
+#                laptop's agents)
+#
+# Bearer auth is the API_KEY from embeddings-secret, on both paths.
 #
 # Why this model: best English retrieval quality that is reasonable on these
 # CPU-only nodes (MTEB eng v2 ~70; Apache-2.0; 32k context; 1024-dim vectors,
@@ -125,6 +130,30 @@ spec:
         ports:
           http:
             port: 8080
+    # LAN access for agents on the laptop. Internal class only: never
+    # reachable from outside the house. TLS matters here, since the bearer key
+    # rides every request. No homepage tile: it is an API, and a tile would
+    # open to a 401.
+    ingress:
+      app:
+        enabled: true
+        className: internal
+        annotations:
+          # A bulk re-index posts large batches and can take a while on CPU.
+          nginx.ingress.kubernetes.io/proxy-read-timeout: "600"
+          nginx.ingress.kubernetes.io/proxy-send-timeout: "600"
+          nginx.ingress.kubernetes.io/proxy-body-size: 16m
+        hosts:
+          - host: &host "embeddings.${SECRET_DOMAIN:=internal}"
+            paths:
+              - path: /
+                pathType: Prefix
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts:
+              - *host
     persistence:
       data:
         existingClaim: embeddings-cache

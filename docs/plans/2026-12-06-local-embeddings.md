@@ -21,8 +21,10 @@ values hook for extra models), so routing embeddings through it means a hearthai
 coupled release. The owner chose to keep this independent of hearthai. Callers use the service
 directly:
 
-- URL: `http://embeddings.ai.svc.cluster.local:8080/v1` (OpenAI-compatible `POST /embeddings`;
-  native TEI `POST /embed` also works).
+- URL, in-cluster: `http://embeddings.ai.svc.cluster.local:8080/v1` (OpenAI-compatible
+  `POST /embeddings`; native TEI `POST /embed` also works).
+- URL, LAN: `https://embeddings.${SECRET_DOMAIN}/v1`, on the `internal` ingress class, for agents
+  on the laptop. Same key. Never exposed on the external class.
 - Auth: `Authorization: Bearer <api_key>` from Bitwarden item `embeddings credentials`.
 - `model` in the request is ignored — the server has exactly one.
 
@@ -77,8 +79,10 @@ stored embeddings must re-embed.
 
 ## Network
 
-No ingress. A `CiliumNetworkPolicy` admits only in-cluster sources (`fromEntities: cluster`, which
-includes kubelet probes); the API key is the gate between in-cluster callers. Egress is open so
+An `internal`-class ingress at `embeddings.${SECRET_DOMAIN}` serves the LAN (TLS, since the bearer
+key is on every request). A `CiliumNetworkPolicy` admits only in-cluster sources
+(`fromEntities: cluster`), which covers the ingress controller and kubelet probes; the API key is
+the gate for every caller. Egress is open so
 the pod can fetch weights from huggingface.co.
 
 ## Owner steps
@@ -90,7 +94,8 @@ the pod can fetch weights from huggingface.co.
 3. Smoke test from any pod in the cluster:
    `curl -s -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json'
    -d '{"input":"hello","model":"x"}' http://embeddings.ai.svc.cluster.local:8080/v1/embeddings`
-   — expect one 1024-length vector.
+   — expect one 1024-length vector. Repeat from the laptop against
+   `https://embeddings.${SECRET_DOMAIN}/v1/embeddings`.
 4. Record peak RSS and time to embed a realistic batch while Jellyfin/qBittorrent/Minecraft are
    busy (the #1562 measurement), and adjust requests/limits from that.
 

@@ -1,7 +1,8 @@
 ---
-# Cluster-internal only: no ingress object, and nothing from outside the
-# cluster reaches the pod. Inside the cluster any workload may call it, because
-# consumers live in several namespaces (Sure in productivity, the ai apps) and
+# Only in-cluster sources reach the pod directly. LAN callers (the laptop's
+# agents) arrive through the internal ingress controller, which is itself an
+# in-cluster pod, so `cluster` admits them without opening the pod to the LAN.
+# Any workload may call it, because consumers live in several namespaces and
 # the API key is the real gate. Narrow this to named consumers if the key ever
 # stops being enough.
 #
