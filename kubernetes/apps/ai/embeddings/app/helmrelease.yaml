@@ -115,15 +115,16 @@ spec:
                 spec:
                   tcpSocket: *tcp
                   periodSeconds: 15
-            # bf16 weights load as fp32 on CPU (~2.4 GB) plus activations.
-            # Trial sizing, not a measured peak; adjust after a re-index.
+            # The 4Gi trial limit OOMKilled TEI while warming Qwen3. Reserve
+            # enough memory for the fp32 weights and startup activations; keep
+            # an 8Gi ceiling until peak RSS under a real batch is measured.
             # No CPU limit: throttling an embedding batch only makes it slower.
             resources:
               requests:
                 cpu: 250m
-                memory: 3Gi
+                memory: 6Gi
               limits:
-                memory: 4Gi
+                memory: 8Gi
     service:
       app:
         controller: embeddings

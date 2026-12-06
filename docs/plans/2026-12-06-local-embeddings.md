@@ -66,16 +66,17 @@ stored embeddings must re-embed.
 
 ## Sizing and placement
 
-- `nodeSelector: kubernetes.io/arch: amd64` — the TEI CPU image is x86-only.
-- Requests `250m` / `3Gi`, limit `4Gi` memory, no CPU limit. bf16 weights are loaded as fp32
-  (~2.4 GB). These are trial numbers, not measured peaks.
+- Requests `250m` / `6Gi`, limit `8Gi` memory, no CPU limit. The initial `3Gi` / `4Gi`
+  trial OOMKilled TEI during Qwen3 warmup (exit 137, before opening port 8080). The
+  higher sizing is a correction, not a measured peak; check RSS under a real batch.
 - Weights cache on an `nfs-csi` claim, `embeddings-cache` (5Gi), following the namespace convention
   (Open WebUI keeps its embedding model on its own nfs claim) and #1562's note that model files are
   re-downloadable cache. NFS so the pod isn't pinned to the node that first bound it; restarts load
   from NFS instead of re-downloading. **Not backed up and not prune-protected**: losing it costs
   one 1.2 GB download.
-- No node pinning. Per #1562, `basement-dell-sff` has the most headroom and is also where the
-  chat-model trial is aimed; if both land there, measure together before adding more.
+- No node pinning. At the current memory requests, `6Gi` places the pod on
+  `basement-dell-sff`, the amd64 node with the most headroom. If other workloads
+  move, it can reschedule elsewhere; measure alongside the chat-model trial.
 
 ## Network
 
@@ -90,7 +91,8 @@ the pod can fetch weights from huggingface.co.
 1. `cd terraform/bitwarden && tofu apply` — creates `embeddings credentials` with a generated
    `api_key`. Do this **before** merging, or the ExternalSecret has nothing to read and the pod
    waits on a missing Secret.
-2. Merge. First start downloads the model (a few minutes); the startup probe allows 10.
+2. Merge the memory correction. The initial deployment downloaded the model but
+   OOMKilled during warmup; check the pod becomes Ready without further OOMKills.
 3. Smoke test from any pod in the cluster:
    `curl -s -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json'
    -d '{"input":"hello","model":"x"}' http://embeddings.ai.svc.cluster.local:8080/v1/embeddings`
