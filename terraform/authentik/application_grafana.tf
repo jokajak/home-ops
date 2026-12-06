@@ -19,6 +19,10 @@ resource "authentik_provider_oauth2" "grafana_oauth" {
   client_id     = module.grafana_oidc_creds.client_id
   client_secret = module.grafana_oidc_creds.client_secret
 
+  # Authentik defaults this to an empty list, which rejects Grafana's
+  # authorization-code login with "Invalid grant_type for provider".
+  grant_types = ["authorization_code", "refresh_token"]
+
   authorization_flow = resource.authentik_flow.provider-authorization-implicit-consent.uuid
   invalidation_flow  = resource.authentik_flow.invalidation.uuid
 
