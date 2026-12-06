@@ -17,8 +17,10 @@ encryption layer or proxy is introduced; retain the generated Rails secret.
 4. Connect SimpleFIN in Sure. No bank credential is committed here.
 5. Verify the configured model and endpoint in Sure's AI settings. Do not
    configure Anthropic, Jev, commercial API keys, or cloud assistants.
-   Document embeddings are not enabled as a supported feature in this initial
-   deployment; the explicit embedding endpoint/model are local-only placeholders.
+   Document embeddings select pgvector instead of hosted OpenAI vector storage.
+   They require the vector extension and a local-finance-embed model on LiteLLM;
+   leave document search unused until those are ready, and allow only that local
+   model on the Sure key when enabling it.
    PDF vision is disabled pending a suitable local model.
 6. Test with synthetic data, then stop local inference and confirm AI errors
    instead of falling back. Check LiteLLM routing and logs before real data.
