@@ -1,0 +1,25 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cluster-apps-sure-sync
+  namespace: flux-system
+spec:
+  targetNamespace: productivity
+  interval: 10m
+  path: ./kubernetes/apps/productivity/sure-sync/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: home-kubernetes
+  wait: true
+  dependsOn:
+    - name: cluster-apps-sure
+    - name: cluster-apps-external-secrets
+    - name: cluster-apps-csi-driver-nfs
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-settings
+      - kind: Secret
+        name: cluster-secrets

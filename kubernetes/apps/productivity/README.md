@@ -22,5 +22,18 @@ credentials go in Bitwarden, never in either app's export path. See
 | [outline](https://www.getoutline.com/) | Knowledge base: procedures, runbooks, the household handover. Own role on the shared CNPG Postgres, shared dragonfly for queues, attachments on `nfs-csi`, OIDC-only login, MCP endpoint at `/mcp` for local agents. A weekly CronJob exports the whole wiki as markdown to a static NAS path (`outline-export`). | [ks.yaml](./outline/ks.yaml) |
 | [paperless](https://docs.paperless-ngx.com/) | Document archive: OCRs incoming scans and indexes them. Own CNPG Postgres, shared dragonfly broker, Gotenberg + Tika sidecars for Office/e-mail parsing, documents on a static `Retain` NFS PV. | [ks.yaml](./paperless/ks.yaml) |
 | [sure](https://github.com/we-promise/sure) | Personal finance, bank sync and local-only LiteLLM integration. Shared Postgres and Dragonfly; NFS uploads. | [ks.yaml](./sure/ks.yaml) |
+| [sure-sync](https://github.com/jokajak/sure-sync) | Local transaction ingestion; development `latest` images, internal dashboard (currently unauthenticated), shared NFS state and consume directory. | [ks.yaml](./sure-sync/ks.yaml) |
 | [vikunja](https://vikunja.io/) | Task manager: projects, tasks, due dates, labels, and a CalDAV endpoint under `/dav` that the household phones subscribe to. Own role on the shared CNPG Postgres, attachments on `nfs-csi`. | [ks.yaml](./vikunja/ks.yaml) |
 | [wallos](https://github.com/ellite/Wallos) | Subscription and recurring-payment tracker. | [ks.yaml](./wallos/ks.yaml) |
+
+### Sure Sync development deployment
+
+Create a Bitwarden item named `sure-sync credentials` with a custom field
+`api_key` containing a Sure read/write API key. The dashboard is internal-only
+at `https://sure-sync.<domain>`; it has no application authentication yet.
+The worker and dashboard share a single pod and NFS claim. The current fork
+uses SQLite; migrate to Postgres when supported. This claim is not yet covered
+by VolSync. Do not import real financial data until ingestion and deduplication
+have been validated. Both images use floating `latest` tags with Always pull;
+restart the deployment after new builds (Flux alone does not restart unchanged
+pod templates). Verify that both fork images are published and accessible.
