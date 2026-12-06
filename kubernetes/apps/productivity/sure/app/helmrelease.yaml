@@ -61,8 +61,9 @@ spec:
               OPENAI_SUPPORTS_PDF_PROCESSING: "false"
               OPENAI_REQUEST_TIMEOUT: "120"
               AI_RESPONSE_TIMEOUT: "900"
-              EMBEDDING_URI_BASE: http://hearthai-litellm.ai.svc.cluster.local:4000/v1
-              EMBEDDING_MODEL: local-finance-embed
+              EMBEDDING_URI_BASE: http://embeddings.ai.svc.cluster.local:8080/v1
+              EMBEDDING_MODEL: Qwen/Qwen3-Embedding-0.6B
+              EMBEDDING_DIMENSIONS: "1024"
               VECTOR_STORE_PROVIDER: pgvector
             envFrom: &secrets
               - secretRef:
