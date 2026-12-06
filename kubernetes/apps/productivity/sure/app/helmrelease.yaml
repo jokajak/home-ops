@@ -39,6 +39,22 @@ spec:
             envFrom:
               - secretRef:
                   name: sure-pg-secret
+          init-extensions:
+            image:
+              repository: ghcr.io/cloudnative-pg/postgresql
+              tag: "16.0-10"
+            command: ["/bin/sh", "-ec"]
+            args:
+              - |
+                export PGPASSWORD="$INIT_POSTGRES_SUPER_PASS"
+                psql -v ON_ERROR_STOP=1 \
+                  -h "$INIT_POSTGRES_HOST" \
+                  -U postgres \
+                  -d "$INIT_POSTGRES_DBNAME" \
+                  -c 'CREATE EXTENSION IF NOT EXISTS vector;'
+            envFrom:
+              - secretRef:
+                  name: sure-pg-secret
         containers:
           app:
             image: &image
