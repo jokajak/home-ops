@@ -14,6 +14,9 @@
       "models": {
         "local-qwen": {
           "name": "Local Qwen"
+        },
+        "local-inkling": {
+          "name": "Local Inkling"
         }
       }
     }
