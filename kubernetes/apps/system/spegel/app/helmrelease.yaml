@@ -27,6 +27,14 @@ spec:
     spegel:
       containerdSock: /run/containerd/containerd.sock
       containerdRegistryConfigPath: /etc/cri/conf.d/hosts
+      # Resolve moving tags upstream; still mirror pulls by digest.
+      registryFilters:
+        - '.*:latest    service:
+      registry:
+        hostPort: 29999
+    serviceMonitor:
+      enabled: true
+
     service:
       registry:
         hostPort: 29999
