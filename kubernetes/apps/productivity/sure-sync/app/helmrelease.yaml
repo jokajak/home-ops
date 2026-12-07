@@ -33,7 +33,6 @@ spec:
                 DATA_PATH: /app/data
                 CONSUME_PATH: /app/consume
                 PYTHONDONTWRITEBYTECODE: "1"
-                SURE_SYNC_IMPORT_ROUTE: /etc/sure-sync/import/route.toml
               SURE_SYNC_BROWSER_UPLOADS: "true"
               SURE_SYNC_ALLOW_UNAUTHENTICATED_UPLOADS: "true"
             envFrom: &secrets
@@ -100,13 +99,3 @@ spec:
             subPath: data
           - path: /app/consume
             subPath: consume
-      import-route:
-        enabled: true
-        type: secret
-        name: sure-sync-import-route
-        items:
-          - key: route.toml
-            path: route.toml
-        globalMounts:
-          - path: /etc/sure-sync/import
-            readOnly: true
