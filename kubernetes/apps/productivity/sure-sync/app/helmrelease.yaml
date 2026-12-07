@@ -112,7 +112,7 @@ spec:
       import-route:
         enabled: true
         type: secret
-        name: sure-sync-browser-upload
+        name: sure-sync-import-route
         items:
           - key: route.toml
             path: route.toml
