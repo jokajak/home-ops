@@ -35,16 +35,7 @@ spec:
                 PYTHONDONTWRITEBYTECODE: "1"
                 SURE_SYNC_IMPORT_ROUTE: /etc/sure-sync/import/route.toml
               SURE_SYNC_BROWSER_UPLOADS: "true"
-              DASHBOARD_USERNAME:
-                valueFrom:
-                  secretKeyRef:
-                    name: sure-sync-browser-upload
-                    key: DASHBOARD_USERNAME
-              DASHBOARD_PASSWORD:
-                valueFrom:
-                  secretKeyRef:
-                    name: sure-sync-browser-upload
-                    key: DASHBOARD_PASSWORD
+              SURE_SYNC_ALLOW_UNAUTHENTICATED_UPLOADS: "true"
             envFrom: &secrets
               - secretRef:
                   name: sure-sync-secret
