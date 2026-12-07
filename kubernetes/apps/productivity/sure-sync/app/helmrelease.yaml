@@ -27,11 +27,24 @@ spec:
               repository: ghcr.io/jokajak/sure-sync-web
               tag: latest
               pullPolicy: Always
-            env: &env
-              API_URL: http://sure.productivity.svc.cluster.local:3000/api/v1/
-              DATA_PATH: /app/data
-              CONSUME_PATH: /app/consume
-              PYTHONDONTWRITEBYTECODE: "1"
+            env:
+              <<: &env
+                API_URL: http://sure.productivity.svc.cluster.local:3000/api/v1/
+                DATA_PATH: /app/data
+                CONSUME_PATH: /app/consume
+                PYTHONDONTWRITEBYTECODE: "1"
+                SURE_SYNC_IMPORT_ROUTE: /etc/sure-sync/import/route.toml
+              SURE_SYNC_BROWSER_UPLOADS: "true"
+              DASHBOARD_USERNAME:
+                valueFrom:
+                  secretKeyRef:
+                    name: sure-sync-browser-upload
+                    key: DASHBOARD_USERNAME
+              DASHBOARD_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: sure-sync-browser-upload
+                    key: DASHBOARD_PASSWORD
             envFrom: &secrets
               - secretRef:
                   name: sure-sync-secret
@@ -96,3 +109,13 @@ spec:
             subPath: data
           - path: /app/consume
             subPath: consume
+      import-route:
+        enabled: true
+        type: secret
+        name: sure-sync-browser-upload
+        items:
+          - key: route.toml
+            path: route.toml
+        globalMounts:
+          - path: /etc/sure-sync/import
+            readOnly: true
