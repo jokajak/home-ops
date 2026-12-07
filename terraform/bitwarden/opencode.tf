@@ -12,6 +12,12 @@ resource "bitwarden_item_login" "opencode" {
     name   = "server_password"
     hidden = random_password.opencode_server.result
   }
+
+  lifecycle {
+    # Keep manually managed fields such as github_token, and preserve
+    # server_password rotations made in Bitwarden after creation.
+    ignore_changes = [field]
+  }
 }
 
 resource "bitwarden_item_login" "opencode_litellm" {
