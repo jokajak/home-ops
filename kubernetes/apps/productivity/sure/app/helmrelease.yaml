@@ -58,8 +58,9 @@ spec:
         containers:
           app:
             image: &image
-              repository: ghcr.io/we-promise/sure
-              tag: "2026.11.30"
+              repository: ghcr.io/jokajak/sure
+              tag: latest
+              pullPolicy: Always
             env: &env
               SELF_HOSTED: "true"
               RAILS_ASSUME_SSL: "true"
