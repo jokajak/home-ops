@@ -57,6 +57,10 @@ Order of operations: `tofu apply` → deploy LiteLLM → log in at `llm.<domain>
 (give it a monthly budget) → paste it into the item. Open WebUI is up and reconciled the whole way
 through.
 
+`home assistant litellm` follows the same pattern but has no ExternalSecret at all: Home
+Assistant's LiteLLM integration takes its key in a UI config flow, so the item is only the record
+of which virtual key HA holds (see `kubernetes/apps/default/home-assistant/README.md`).
+
 Retired 2026-09-04 with the Hermes agents: `hermes josh`, `hermes partner`,
 `hermes josh gateway`, `hermes partner gateway`. Terraform no longer manages them, so it will not
 remove them either — delete those four items in Bitwarden by hand.
