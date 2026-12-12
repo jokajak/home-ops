@@ -5,6 +5,7 @@ resources:
   # Pre-flux
   - ./namespace.yaml
   # Post-flux
+  - ./ai-readonly/ks.yaml
   - ./coredns/ks.yaml
   - ./csi-driver-nfs/ks.yaml
   - ./kubelet-csr-approver/ks.yaml
