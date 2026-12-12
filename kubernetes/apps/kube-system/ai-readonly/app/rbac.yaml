@@ -1,0 +1,125 @@
+---
+# Read-only cluster access for the owner's local AI agent. The agent runs off-cluster
+# with its own kubeconfig built from the token below; it never uses the owner's admin
+# credentials.
+#
+# What it can see: get/list/watch on workloads, networking, storage, events, node
+# objects, pod logs, and the CRDs this cluster runs (Flux, CNPG, cert-manager, ...).
+#
+# What it deliberately cannot see or do:
+#   - secrets (no rule grants them; the core group is an explicit allowlist)
+#   - configmaps (some apps keep credentials or private config in them)
+#   - pods/exec, pods/attach, pods/portforward, nodes/proxy, serviceaccounts/token
+#   - any write verb
+# Named API groups are granted with `resources: ["*"]`, so a new CRD group needs a line
+# here before the agent can read it. Don't add "" or "*" to that list: either would
+# pull in secrets.
+#
+# Owner step (one-off, after Flux applies this): build the kubeconfig from the token
+# the controller writes into the ai-readonly-token Secret --
+#   kubectl -n kube-system get secret ai-readonly-token -o jsonpath='{.data.token}' | base64 -d
+#   kubectl -n kube-system get secret ai-readonly-token -o jsonpath='{.data.ca\.crt}' | base64 -d
+# then `kubectl config set-cluster/set-credentials/set-context` into a separate file
+# (e.g. ~/.kube/ai-readonly) and point only the agent at it. To revoke, delete the
+# Secret (Flux recreates it with a fresh token) or remove this app.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ai-readonly
+  namespace: kube-system
+automountServiceAccountToken: false
+---
+# Long-lived token: the token controller fills in data.token and data.ca.crt.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ai-readonly-token
+  namespace: kube-system
+  annotations:
+    kubernetes.io/service-account.name: ai-readonly
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ai-readonly
+rules:
+  # Core group: explicit allowlist. Excludes secrets, configmaps, and the
+  # exec/attach/portforward/proxy subresources.
+  - apiGroups: [""]
+    resources:
+      - componentstatuses
+      - endpoints
+      - events
+      - limitranges
+      - namespaces
+      - nodes
+      - persistentvolumeclaims
+      - persistentvolumes
+      - pods
+      - pods/log
+      - pods/status
+      - replicationcontrollers
+      - resourcequotas
+      - serviceaccounts
+      - services
+    verbs: ["get", "list", "watch"]
+  # Named groups: everything in them, read-only. None of these store secret material.
+  - apiGroups:
+      # Kubernetes built-ins
+      - admissionregistration.k8s.io
+      - apiextensions.k8s.io
+      - apiregistration.k8s.io
+      - apps
+      - autoscaling
+      - batch
+      - certificates.k8s.io
+      - coordination.k8s.io
+      - discovery.k8s.io
+      - events.k8s.io
+      - gateway.networking.k8s.io
+      - metrics.k8s.io
+      - networking.k8s.io
+      - node.k8s.io
+      - policy
+      - rbac.authorization.k8s.io
+      - scheduling.k8s.io
+      - snapshot.storage.k8s.io
+      - storage.k8s.io
+      # Flux
+      - helm.toolkit.fluxcd.io
+      - kustomize.toolkit.fluxcd.io
+      - notification.toolkit.fluxcd.io
+      - source.toolkit.fluxcd.io
+      # Cluster add-ons
+      - acme.cert-manager.io
+      - actions.github.com
+      - barmancloud.cnpg.io
+      - cert-manager.io
+      - cilium.io
+      - dragonflydb.io
+      - external-secrets.io
+      - k8s.cni.cncf.io
+      - monitoring.coreos.com
+      - nfd.k8s-sigs.io
+      - openebs.io
+      - operator.victoriametrics.com
+      - postgresql.cnpg.io
+      - tuppr.home-operations.com
+      - volsync.backube
+      - whereabouts.cni.cncf.io
+    resources: ["*"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ai-readonly
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: ai-readonly
+subjects:
+  - kind: ServiceAccount
+    name: ai-readonly
+    namespace: kube-system
