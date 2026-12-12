@@ -54,7 +54,7 @@ spec:
       - name: seed-config
         # Same pinned image as the runtime; no separate utility dependency.
         # yamllint disable-line rule:line-length
-        image: ghcr.io/mindroom-ai/mindroom@sha256:3a1be276d8f4deae64df8a4e40bb57bdb68a09552a9310075ea386fe07b3b4b8
+        image: ghcr.io/mindroom-ai/mindroom@sha256:fd30c5c580b03dc3f0f5e70b91684d1973f1fede37a3bd4ea8228f810aaaedae
         command: [/app/.venv/bin/python, -c]
         args:
           - |
