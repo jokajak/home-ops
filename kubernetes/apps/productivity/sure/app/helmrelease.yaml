@@ -42,7 +42,7 @@ spec:
           init-extensions:
             image:
               repository: ghcr.io/cloudnative-pg/postgresql
-              tag: "16.0-10"
+              tag: "16.9-10"
             command: ["/bin/sh", "-ec"]
             args:
               - |
