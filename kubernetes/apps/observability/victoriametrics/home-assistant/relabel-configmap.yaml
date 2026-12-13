@@ -11,7 +11,7 @@
 # numeric attributes (`homeassistant_brightness`, ...) are kept.
 #
 # The metric prefix comes from `override_measurement: homeassistant` in HA's
-# package (kubernetes/apps/default/home-assistant/app/configmap-influxdb.yaml);
+# package (kubernetes/apps/default/home-assistant/app/configmap-influxdb.sops.yaml);
 # change both together.
 apiVersion: v1
 kind: ConfigMap
