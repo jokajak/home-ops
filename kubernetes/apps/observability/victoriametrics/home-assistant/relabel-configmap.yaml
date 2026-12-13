@@ -1,0 +1,29 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.26.1-standalone-strict/configmap-v1.json
+# Ingestion relabeling for the Home Assistant VMSingle. The operator mounts this
+# at /etc/vm/configs/vmsingle-home-assistant-relabel/.
+#
+# HA's InfluxDB integration writes a non-numeric state as a `state` field and
+# string attributes as `<attribute>_str` fields. VictoriaMetrics turns each
+# Influx field into its own series and stores non-numeric values as 0, so those
+# would be thousands of flat-zero series. Drop them here; numeric states
+# (`homeassistant_value`, with on/off/open/home already mapped to 1/0 by HA) and
+# numeric attributes (`homeassistant_brightness`, ...) are kept.
+#
+# The metric prefix comes from `override_measurement: homeassistant` in HA's
+# package (kubernetes/apps/default/home-assistant/app/configmap-influxdb.yaml);
+# change both together.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vmsingle-home-assistant-relabel
+  namespace: observability
+data:
+  relabel.yaml: |
+    - action: drop
+      source_labels: [__name__]
+      regex: "homeassistant_(state|.+_str)"
+    # HA sends a database name because the Influx protocol requires one; VM
+    # would keep it as a constant db="home_assistant" label on every series.
+    - action: labeldrop
+      regex: db

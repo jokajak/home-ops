@@ -65,3 +65,55 @@ ever added in front of `hearthai-litellm`, it must admit the `home-assistant` po
 - With the laptop **asleep**, check that a free-form request fails quickly with an error
   rather than being answered by another model, and that a simple device command still works
   through local handling.
+
+## Long-term history in VictoriaMetrics
+
+Every state change is sent to a Home Assistant-only VictoriaMetrics with a **5-year**
+retention ([`victoriametrics/home-assistant`](../../observability/victoriametrics/home-assistant/)),
+separate from the cluster's main VictoriaMetrics, which keeps 2 years. Open-source
+VictoriaMetrics has one retention per instance, so a second instance is the way to keep
+one source longer. In Grafana it is the **Home Assistant** datasource.
+
+HA sends the data with its core [InfluxDB integration](https://www.home-assistant.io/integrations/influxdb/),
+because VictoriaMetrics accepts the InfluxDB 1.x write protocol. That integration pushes
+every state change instead of being sampled on a scrape interval, so short events are kept.
+
+What is in Git and what isn't:
+
+- **In Git**: the recording options (measurement name, which attributes become labels,
+  excludes) in [`app/configmap-influxdb.yaml`](./app/configmap-influxdb.yaml), mounted as a
+  package; the VMSingle and its ingest relabel rules; the Grafana datasource.
+- **UI config entry**: the connection (URL and database). Current HA sets these up only
+  through the integration's config flow, so they are stored in `/config/.storage` on the
+  VolSync-backed `home-assistant` claim. No credentials are involved: the in-cluster
+  VictoriaMetrics is unauthenticated, like the main one, so there is no ExternalSecret.
+
+In VictoriaMetrics an entity looks like:
+
+```promql
+homeassistant_value{domain="sensor", entity_id="living_room_temperature", friendly_name="Living room temperature", unit_of_measurement="°C", device_class="temperature"}
+```
+
+Numeric attributes become `homeassistant_<attribute>` (for example
+`homeassistant_brightness`). Non-numeric states and string attributes are dropped at ingest,
+because VictoriaMetrics would store them as a flat 0.
+
+### Owner steps (one-off)
+
+1. After the change is reconciled, check that the `vmsingle-home-assistant` pod in
+   `observability` is running and its PVC is bound. HA restarts at the same time with the
+   new package. If it reports an InfluxDB setup error before step 3, that is the package
+   loading without a connection entry yet; step 3 should clear it.
+2. If an **InfluxDB** integration already exists in HA (Settings > Devices & services), delete
+   it first. Only one InfluxDB entry is allowed.
+3. Settings > Devices & services > Add integration > **InfluxDB**, choose the **1.x** API:
+   - **URL**: `http://vmsingle-home-assistant.observability.svc.cluster.local:8428`
+   - **Database**: `home_assistant` (VictoriaMetrics ignores it; the relabel rules drop it)
+   - **Username / password**: leave empty
+   - **Verify SSL**: off (plain HTTP inside the cluster)
+4. After a few minutes, in Grafana Explore pick the **Home Assistant** datasource and run
+   `count(homeassistant_value)`. It should roughly match the number of entities with
+   numeric or on/off states.
+
+Data already sent to the main VictoriaMetrics, if any, stays there under its 2-year
+retention. It is not copied over.

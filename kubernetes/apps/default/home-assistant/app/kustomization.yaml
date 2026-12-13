@@ -10,6 +10,7 @@ resources:
   - ./configmap-pollen.yaml
   - ./configmap-pihole.yaml
   - ./configmap-home-dashboard.yaml
+  - ./configmap-influxdb.yaml
   - ./externalsecret.yaml
   - ./database
   - ../../../../templates/gatus/guarded

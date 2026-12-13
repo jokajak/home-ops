@@ -1,0 +1,41 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/operator.victoriametrics.com/vmsingle_v1beta1.json
+# Second, Home Assistant-only VictoriaMetrics with a long retention.
+#
+# Open-source VictoriaMetrics has one retention per instance (per-series
+# retention filters and downsampling are Enterprise-only), so keeping HA history
+# longer than the stack's 2y means a separate instance. Nothing scrapes into it:
+# HA's InfluxDB integration pushes every state change to its Influx-compatible
+# /write endpoint (owner setup steps in
+# kubernetes/apps/default/home-assistant/README.md).
+#
+# Reached in-cluster at
+#   http://vmsingle-home-assistant.observability.svc.cluster.local:8428
+# Unauthenticated, like the main vmsingle; it is not exposed outside the cluster.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMSingle
+metadata:
+  name: home-assistant
+  namespace: observability
+spec:
+  # HA state changes are small, so raising this costs little disk. Lowering it
+  # deletes everything older than the new value once it is reconciled.
+  retentionPeriod: 5y
+  storage:
+    storageClassName: nfs-csi
+    accessModes:
+      - ReadWriteOnce
+    resources:
+      requests:
+        storage: 10Gi
+  configMaps:
+    - vmsingle-home-assistant-relabel
+  extraArgs:
+    # Applied to every ingested sample; see relabel-configmap.yaml.
+    relabelConfig: /etc/vm/configs/vmsingle-home-assistant-relabel/relabel.yaml
+  resources:
+    requests:
+      cpu: 10m
+      memory: 128Mi
+    limits:
+      memory: 512Mi

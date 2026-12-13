@@ -133,6 +133,16 @@ spec:
             jsonData:
               prometheusType: Prometheus
             isDefault: true
+          # Home Assistant state history, kept 5y in its own VictoriaMetrics
+          # (kubernetes/apps/observability/victoriametrics/home-assistant/).
+          # Metrics are homeassistant_value{entity_id=...} plus numeric attributes.
+          - name: Home Assistant
+            type: prometheus
+            uid: home-assistant
+            access: proxy
+            url: http://vmsingle-home-assistant.observability.svc.cluster.local.:8428
+            jsonData:
+              prometheusType: Prometheus
           - name: VL
             type: victoriametrics-logs-datasource
             access: proxy
