@@ -200,6 +200,17 @@ spec:
           - path: /config/dashboards/home-draft.yaml
             subPath: dashboard.yaml
             readOnly: true
+      # Recording options (an allowlist) for the InfluxDB integration, which
+      # sends those entities' state changes to the long-retention
+      # VictoriaMetrics, plus the TV power/input template sensors. SOPS-encrypted.
+      # The connection is a UI config entry; see ../README.md.
+      influxdb-config:
+        type: configMap
+        name: home-assistant-influxdb
+        globalMounts:
+          - path: /config/packages/influxdb.yaml
+            subPath: influxdb.yaml
+            readOnly: true
       # Ephemeral by design -- a fresh venv every pod start is the whole point.
       venv:
         type: emptyDir

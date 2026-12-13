@@ -18,3 +18,28 @@ spec:
   interval: 30m
   retryInterval: 1m
   timeout: 15m
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# Long-retention VictoriaMetrics for Home Assistant only. Its own Kustomization
+# so the VMSingle CR is applied after the stack above has installed the
+# operator CRDs (same shape as dragonfly / dragonfly-cluster).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: victoriametrics-home-assistant
+  namespace: flux-system
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: victoriametrics-home-assistant
+  dependsOn:
+    - name: victoriametrics
+  path: ./kubernetes/apps/observability/victoriametrics/home-assistant
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: home-kubernetes
+  wait: true
+  interval: 30m
+  retryInterval: 1m
+  timeout: 10m

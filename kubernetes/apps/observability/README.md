@@ -10,7 +10,7 @@ Metrics, logs, dashboards, and health monitoring for the cluster and home networ
 | [homepage](https://gethomepage.dev/) | Service directory: lists every user-facing app, discovered from `gethomepage.dev/*` Ingress annotations. | [ks.yaml](./homepage/ks.yaml) |
 | [unpoller](https://github.com/unpoller/unpoller) | Exports UniFi controller metrics. | [ks.yaml](./unpoller/ks.yaml) |
 | [vector](https://vector.dev/) | Log/metric collection pipeline (agent + aggregator) that feeds Loki — used instead of promtail. | [ks.yaml](./vector/ks.yaml) |
-| [victoriametrics](https://victoriametrics.com/) | Metrics storage and the VictoriaMetrics k8s stack (used in place of Prometheus). | [ks.yaml](./victoriametrics/ks.yaml) |
+| [victoriametrics](https://victoriametrics.com/) | Metrics storage and the VictoriaMetrics k8s stack (used in place of Prometheus, 2y retention), plus a separate 5y VictoriaMetrics for Home Assistant history. | [ks.yaml](./victoriametrics/ks.yaml) |
 
 `smartctl-exporter` still has manifests in this directory but is **not listed in
 `kustomization.yaml`**, so Flux does not reconcile it and no S.M.A.R.T. metrics are being
