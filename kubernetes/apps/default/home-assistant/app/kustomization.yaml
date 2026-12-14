@@ -9,6 +9,7 @@ resources:
   - ./configmap-air-quality.yaml
   - ./configmap-pollen.yaml
   - ./configmap-pihole.yaml
+  - ./configmap-laundry.yaml
   - ./configmap-home-dashboard.yaml
   - ./configmap-influxdb.sops.yaml
   - ./externalsecret.yaml
