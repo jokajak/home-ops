@@ -1,0 +1,75 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.26.1-standalone-strict/configmap-v1.json
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: home-assistant-laundry
+  namespace: default
+  labels:
+    app.kubernetes.io/name: home-assistant
+data:
+  # Mounted at /config/packages/laundry.yaml; picked up via
+  # `homeassistant: packages: !include_dir_named packages` in configuration.yaml.
+  #
+  # Backend for the washer badge on the Home (draft) dashboard
+  # (configmap-home-dashboard.yaml). The badge shows while the washer runs, then
+  # "Done" for 30 minutes or until tapped. It keys off two entities defined here:
+  #   - sensor.washer_status        -- Washing / Done / Idle
+  #   - input_boolean.washer_done   -- the dismissable "finished recently" flag
+  # The input is sensor.washer_current_power, from the washer's own integration.
+  #
+  # Defined in YAML, so these must NOT also exist as UI helpers: a UI helper with
+  # the same name takes the plain entity_id and these get a _2 suffix, leaving
+  # the badge pointed at the wrong entity. Delete any UI copies before merging.
+  laundry.yaml: |
+    input_boolean:
+      # No `initial:` on purpose, so the flag survives an HA restart.
+      washer_done:
+        name: Washer done
+        icon: mdi:washing-machine-alert
+
+    template:
+      - sensor:
+          # 5 W separates "running" from standby; adjust if the idle draw is higher.
+          # The icon repeats the state logic instead of reading this.state, which
+          # holds the previous state while the template renders.
+          - name: Washer status
+            unique_id: washer_status
+            state: >-
+              {% if states('sensor.washer_current_power') | float(0) > 5 %}Washing
+              {% elif is_state('input_boolean.washer_done', 'on') %}Done
+              {% else %}Idle{% endif %}
+            icon: >-
+              {% if states('sensor.washer_current_power') | float(0) > 5 %}mdi:washing-machine
+              {% elif is_state('input_boolean.washer_done', 'on') %}mdi:washing-machine-alert
+              {% else %}mdi:washing-machine-off{% endif %}
+
+    automation:
+      # Sets the flag when a wash ends; clears it after 30 minutes or when the
+      # next wash starts. Tapping the badge clears it too (that's the badge's
+      # tap_action, not this automation). The 3-minute wait below 5 W keeps a
+      # pause mid-cycle (a soak) from counting as the end; lengthen it if the
+      # flag turns on during a cycle.
+      - id: washer_done_flag
+        alias: Washer - done flag
+        mode: restart
+        triggers:
+          - trigger: numeric_state
+            entity_id: sensor.washer_current_power
+            below: 5
+            for: "00:03:00"
+            id: finished
+          - trigger: numeric_state
+            entity_id: sensor.washer_current_power
+            above: 5
+            for: "00:01:00"
+            id: started
+          - trigger: state
+            entity_id: input_boolean.washer_done
+            to: "on"
+            for: "00:30:00"
+            id: expired
+        actions:
+          - action: "input_boolean.turn_{{ 'on' if trigger.id == 'finished' else 'off' }}"
+            target:
+              entity_id: input_boolean.washer_done

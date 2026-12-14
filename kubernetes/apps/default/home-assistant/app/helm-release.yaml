@@ -173,6 +173,15 @@ spec:
           - path: /config/packages/pihole.yaml
             subPath: pihole.yaml
             readOnly: true
+      # Washer status badge on the Home (draft) dashboard: helper, template
+      # sensor and done-flag automation. The badge itself is in the dashboard.
+      laundry-config:
+        type: configMap
+        name: home-assistant-laundry
+        globalMounts:
+          - path: /config/packages/laundry.yaml
+            subPath: laundry.yaml
+            readOnly: true
       # Pollen/mold panel. Two mounts off one ConfigMap: the package registers the
       # dashboard with Lovelace, the dashboard file holds the cards. Both have to
       # be on disk before HA starts -- a YAML dashboard is read at setup, not on

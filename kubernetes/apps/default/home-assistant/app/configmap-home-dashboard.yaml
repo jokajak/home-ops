@@ -96,6 +96,24 @@ data:
             show_name: true
             show_state: true
             show_icon: true
+          # Washer: shown while it runs and for 30 min after (laundry.yaml).
+          # Tap clears "Done"; hold opens the details.
+          - type: entity
+            entity: sensor.washer_status
+            show_name: false
+            show_state: true
+            show_icon: true
+            visibility:
+              - condition: state
+                entity: sensor.washer_status
+                state_not: Idle
+            tap_action:
+              action: perform-action
+              perform_action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.washer_done
+            hold_action:
+              action: more-info
         sections:
           # --- Today ---------------------------------------------------------------
           - type: grid
