@@ -27,4 +27,6 @@ encryption layer or proxy is introduced; retain the generated Rails secret.
 Run task k8s:flate, yamllint and tofu fmt/checks. Confirm the worker starts
 after web database preparation, /up returns success, and the storage claim
 is backed up. The web init container provisions the database using the same
-postgres-init image as Paperless. Keep the Rails secret unchanged on rebuild.
+postgres-init image as Paperless. Confirm init-extensions succeeds and
+`SELECT extversion FROM pg_extension WHERE extname = 'vector';` in the sure
+database returns the installed version. Keep the Rails secret unchanged on rebuild.
