@@ -266,6 +266,11 @@ controllers.qbittorrent.pod.affinity:
 
 > **Gotcha:** `podAffinity.labelSelector` defaults to the pod's own namespace when `namespaces:` is omitted. Cross-namespace affinity requires explicitly listing the target namespace.
 
+Affinity only applies at scheduling time. Every five minutes, `qbittorrent-vpn-reconcile`
+deletes failed gateway pods so Whereabouts can release the fixed IP, even when the
+replacement is still pending. It leaves clients alone until exactly one scheduled gateway
+is Ready, then recreates misplaced DNS and qBittorrent pods on the gateway's node.
+
 ---
 
 ### Step 4: Refactor qbittorrent
