@@ -66,14 +66,12 @@ flowchart TB
     subgraph PROD["namespace: productivity"]
         OL["<b>outline</b> :3000<br/>wiki.DOMAIN<br/>/var/lib/outline/data PVC (nfs-csi)"]:::app
         HB["<b>homebox</b> :7745<br/>inventory.DOMAIN<br/>/data PVC (nfs-csi)"]:::app
-        EX["outline-export CronJob<br/>weekly markdown zip"]:::app
     end
     subgraph DATA["namespace: database"]
         PG[("shared CNPG<br/>postgres-rw")]:::db
         DF[("dragonfly<br/>db 6")]:::db
     end
     AUTH["Authentik<br/>auth.DOMAIN"]:::auth
-    NAS[("NAS<br/>outline-export claim")]:::infra
     MINIO[("MinIO<br/>backups + databases")]:::infra
     AGENTS["local AI agents<br/>(ai namespace)"]:::ext
 
@@ -82,8 +80,6 @@ flowchart TB
     OL --> DF
     OL -->|OIDC| AUTH
     HB -->|OIDC| AUTH
-    EX -->|"collections.export_all"| OL
-    EX --> NAS
     AGENTS -->|"/mcp, read-scoped key"| OL
     AGENTS -->|"REST API key"| HB
     OL -.->|volsync| MINIO
@@ -111,16 +107,14 @@ Homebox mirror rooms.
 | `kubernetes/apps/productivity/bookstack/` | **Delete** (ks, HelmReleases, dump CronJob, PVC, ExternalSecrets) |
 | `kubernetes/apps/productivity/outline/ks.yaml` | New — `GATUS_SUBDOMAIN: wiki`, volsync on `outline-data`, depends on external-secrets, cloudnative-pg-cluster, dragonfly, csi-driver-nfs |
 | `kubernetes/apps/productivity/outline/app/helmrelease.yaml` | New — app-template, `outlinewiki/outline` pinned, `postgres-init` initContainer, internal ingress |
-| `kubernetes/apps/productivity/outline/app/externalsecret.yaml` | New — `outline pgcreds` (DATABASE_URL + init vars), `outline credentials` (SECRET_KEY, UTILS_SECRET), `outline export` (admin API key), `authentik-client-outline` |
-| `kubernetes/apps/productivity/outline/app/export-cronjob.yaml` | New — weekly `collections.export_all` → NAS claim |
-| `kubernetes/apps/productivity/outline/app/export-pv.yaml` | New — static NFS PV + claim at `${SECRET_NFS_PATH}/outline-export`, so a person can find it on the NAS (dynamic claims land in `pvc-<uuid>`); not volsync'd — it *is* a copy |
+| `kubernetes/apps/productivity/outline/app/externalsecret.yaml` | New — `outline pgcreds` (DATABASE_URL + init vars), `outline credentials` (SECRET_KEY, UTILS_SECRET), `authentik-client-outline` |
 | `kubernetes/apps/productivity/homebox/ks.yaml` | New — `GATUS_SUBDOMAIN: inventory`, volsync on `homebox-data` |
 | `kubernetes/apps/productivity/homebox/app/{helmrelease,externalsecret,kustomization}.yaml` | New — `ghcr.io/sysadminsmedia/homebox` rootless variant pinned |
 | `kubernetes/apps/productivity/kustomization.yaml` | Swap `bookstack` for `homebox` + `outline` |
 | `kubernetes/apps/productivity/README.md` | Drop the BookStack row and the MariaDB exception paragraph; add both apps |
 | `terraform/authentik/application_bookstack.tf` | **Delete** |
 | `terraform/authentik/application_{outline,homebox}.tf` | New — same shape as `application_mygarage.tf` (`users` binding; RS256 signing key on Homebox only) |
-| `terraform/bitwarden/main.tf` | Remove the two `bookstack` items; add `outline pgcreds`, `outline credentials`, `outline export` (`replace-me` sentinel + `ignore_changes`), `homebox pgcreds`, `homebox credentials` |
+| `terraform/bitwarden/main.tf` | Remove the two `bookstack` items; add `outline pgcreds`, `outline credentials`, `homebox pgcreds`, `homebox credentials` |
 | `docs/plans/2026-09-07-vikunja-and-bookstack.md` | Renamed to `2026-09-07-vikunja.md`, BookStack content removed (it lives in git history) |
 
 ## Key Design Decisions
@@ -158,10 +152,9 @@ likewise uses its default `/data` (local `HBOX_STORAGE_CONN_STRING`); the rootle
   rejects HS256. Outline only *decodes* the id_token for missing claims and never checks it
   against JWKS, so it keeps the HS256 default, per the "only where needed" rule in
   `terraform/authentik/main.tf`.
-- Outline runs with `FORCE_HTTPS=false`: TLS terminates at the ingress, and the default
-  would redirect the export CronJob's in-cluster http calls to https. `PROXY_HEADERS_TRUSTED=true` is set
-  alongside it (Outline's default, made explicit) so the app trusts the ingress's
-  `X-Forwarded-*` headers for scheme and client IP.
+- Outline runs with `FORCE_HTTPS=false` because TLS terminates at the ingress.
+  `PROXY_HEADERS_TRUSTED=true` lets the app trust the ingress's `X-Forwarded-*` headers
+  for scheme and client IP.
 
 **D4 — Outline on dragonfly DB index 6.** `REDIS_URL: redis://dragonfly.database.svc.cluster.local.:6379/6`.
 The lua flag Outline's queues need is already set cluster-wide.
@@ -172,29 +165,16 @@ The lua flag Outline's queues need is already set cluster-wide.
 otherwise). Both are write-once: rotating Outline's `SECRET_KEY` invalidates sessions and
 encrypted integration settings; rotating the Homebox pepper invalidates every issued API key.
 
-**D6 — Weekly offline export of Outline to the NAS.** The spouse handover has to be readable
-when the cluster is not, so a copy of the wiki must live outside it. `POST
-/api/collections.export_all` with `format: outline-markdown, includeAttachments: true` starts an
-async export (admin-only, rate-limited to 5/hour); the CronJob polls `fileOperations.info` and
-downloads via `fileOperations.redirect` (a signed URL on the public origin, rewritten to the
-in-cluster Service) into the `outline-export` static NFS path, keeping the last eight. It runs
-on the Outline image itself (node has `fetch`), so there is no extra image to pin.
-This recurs, so it is automated (per `CLAUDE.md`); the admin API key it uses is minted once in
-Outline's UI (owner step) and pasted into Bitwarden `outline export` → `api_key`, over a
-`replace-me` sentinel — the same pattern as `open-webui litellm`.
-The NAS share is readable from any laptop without the cluster, and is what gets printed.
-
-**D7 — Agents read through Outline's MCP endpoint with a scoped API key.** Outline mounts an MCP
+**D6 — Agents read through Outline's MCP endpoint with a scoped API key.** Outline mounts an MCP
 server at `/mcp` accepting API-key, OAuth and MCP auth, gated by a workspace preference that
 must be switched on. API keys carry scopes; agents get a read-scoped key first. Homebox's REST
-API with an API key covers inventory lookups. The plain-markdown export (D6) is the fallback
-agents can read with no running service at all.
+API with an API key covers inventory lookups.
 
-**D8 — One merge, not two.** BookStack has no data, so there is no ordering constraint between
+**D7 — One merge, not two.** BookStack has no data, so there is no ordering constraint between
 "new apps up" and "old app gone": nothing to export, nothing to protect on the MariaDB PVC.
 The removal and the additions land together.
 
-**D9 — Single replica, `Recreate`, RWO** for both, as is the house default.
+**D8 — Single replica, `Recreate`, RWO** for both, as is the house default.
 
 ## Cutover
 
@@ -211,28 +191,22 @@ Bitwarden items exist; nothing is lost if they run out of order.
 
 1. **Sign in to Outline first** — the first user creates the workspace and is admin. Then:
    - Settings → Security: restrict sign-in to the household domain/Authentik and turn **on**
-     the MCP preference (D7).
-   - Settings → API: mint an **admin** key for the export CronJob → Bitwarden
-     `outline export` / `api_key` (overwrite `replace-me`; never delete the field). Mint a
-     **read-scoped** key for agents when an agent is ready to use it — that wiring is not
-     part of this change.
+     the MCP preference (D6).
+   - Settings → API: mint a **read-scoped** key for agents when an agent is ready to use it.
 2. **Sign in to Homebox first.** Every user's first OIDC sign-in creates a fresh, empty "Home"
    group for them (`LoginOIDC` in `service_user.go`), so after the spouse's first sign-in,
    invite them into the owner's group from Homebox's UI.
-3. **Create `<nfs-share>/outline-export` on the NAS**, writable by uid/gid 1001, before the
-   first Sunday run (or trigger the CronJob by hand to test).
-4. **Spouse signs in to both once**, so the accounts exist before they are needed.
-5. **Populate**: Homebox locations = rooms; 20 appliances + 20 Z-Wave devices with breaker,
+3. **Spouse signs in to both once**, so the accounts exist before they are needed.
+4. **Populate**: Homebox locations = rooms; 20 appliances + 20 Z-Wave devices with breaker,
    node ID, manual PDF, and Outline-page URL fields. Outline: one collection for the house,
    one for the network/homelab, one for the handover (structured from the eol-dr checklist).
-6. **Labels**: Homebox QR/asset-ID labels on appliances, each with the one critical line
+5. **Labels**: Homebox QR/asset-ID labels on appliances, each with the one critical line
    printed as text (the QR code is dead when the cluster is). Z-Wave switches get a single card
    at the breaker panel, not stickers on faceplates.
-7. **Outside the repo, on purpose**: real network topology and credentials go in Bitwarden
-   secure notes (with Emergency Access granted to the spouse), not in Outline's export path
-   unless that NAS share is access-controlled, and never in this repo. Print the handover
-   yearly from the NAS export.
-8. Optionally prune the old `volsync/bookstack` restic repository in MinIO.
+6. **Outside the repo, on purpose**: real network topology and credentials go in Bitwarden
+   secure notes (with Emergency Access granted to the spouse), never in this repo.
+   Print the handover yearly from Outline so it is available during an outage.
+7. Optionally prune the old `volsync/bookstack` restic repository in MinIO.
 
 ## Verification
 
@@ -243,8 +217,6 @@ Bitwarden items exist; nothing is lost if they run out of order.
 - `https://wiki.${SECRET_DOMAIN}` and `https://inventory.${SECRET_DOMAIN}` redirect to
   Authentik and land logged in; Gatus guarded pairs green for both.
 - Homebox local login form is absent (`ALLOW_LOCAL_LOGIN=false` took effect).
-- A manual run of the export CronJob leaves a markdown zip on the NAS claim that opens on a
-  laptop with images intact.
 - An agent with the read-scoped key can list documents over `/mcp` and cannot edit one.
 - First hourly volsync snapshots exist for `outline-data` and `homebox-data`.
 
@@ -255,11 +227,6 @@ Bitwarden items exist; nothing is lost if they run out of order.
   error. Same caveat as mygarage.
 - **Outline is BSL 1.1.** Fine for household use; it would matter only if this were ever offered
   as a service.
-- **The export key is an admin key** sitting in a CronJob's Secret. Acceptable on an internal
-  cluster; rotate it if the CronJob is ever retired.
-- **The NAS export is plain text of the handover.** If the handover ends up containing anything
-  sensitive, the NAS share's access control is what protects it — keep credentials in Bitwarden
-  and reference them by item name instead.
 - **Homebox gives each new OIDC user their own group**, so a household member who skips the
   invite ends up with a private, empty inventory rather than an error. Owner step 2.
 - **Single Zooz stick node** remains a single point of failure for all Z-Wave automation; it

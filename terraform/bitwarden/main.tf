@@ -866,43 +866,6 @@ resource "bitwarden_item_login" "outline" {
 }
 
 ################################################################################
-# outline export
-################################################################################
-# The admin API key the weekly export CronJob presents. Same chicken-and-egg
-# as "open-webui litellm": Outline mints it, so it cannot exist before Outline
-# runs, but ESO has no per-key "optional" and one unresolvable entry blocks the
-# whole Secret. So terraform owns the ITEM and the human owns the VALUE: it is
-# created with a `replace-me` sentinel and `ignore_changes` keeps a pasted key
-# across every later apply. Until then the export Job fails with a 401.
-#
-# ⚠️ EDIT the api_key field, never DELETE it — a missing property fails the
-# ExternalSecret.
-#
-# Mint it in Outline (Settings → API & Apps) as the admin; export_all is
-# admin-only. A separate item from "outline credentials" so that item can stay
-# fully terraform-managed.
-resource "bitwarden_item_login" "outline_export" {
-  organization_id = var.terraform_organization
-  collection_ids  = [var.collection_id]
-
-  name  = "outline export"
-  notes = "Outline admin API key for the weekly markdown export CronJob. Minted in Outline's UI, then pasted over the replace-me sentinel in api_key."
-
-  field {
-    name = "api_key"
-    # NOT empty: an empty hidden field is dropped rather than stored, leaving
-    # no api_key property at all, which fails the whole ExternalSecret.
-    hidden = "replace-me"
-  }
-
-  lifecycle {
-    # Terraform creates this once and then never looks at the value again, so a
-    # pasted key survives every subsequent apply.
-    ignore_changes = [field]
-  }
-}
-
-################################################################################
 # homebox pgcreds
 ################################################################################
 # Homebox's role on the SHARED database/postgres cluster. postgres-init
