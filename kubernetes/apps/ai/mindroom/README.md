@@ -142,8 +142,7 @@ References: [Tuwunel Authentik setup](https://matrix-construct.github.io/tuwunel
   connected in this PR. The instruction to ask before an external action is a
   behavioral instruction, not an enforced approval gate.
 - Federation and guest registration are disabled. The Matrix ingress exposes
-  only client/media and discovery paths. Existing Open WebUI, HearthAI, n8n,
-  and SearXNG are unchanged.
+  only client/media and discovery paths.
 
 For operator access, open `https://mindroom-dashboard.${SECRET_DOMAIN}` through
 internal ingress and log in with the `api_key` from the Bitwarden item

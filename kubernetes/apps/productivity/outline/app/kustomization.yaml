@@ -11,6 +11,4 @@ labels:
 resources:
   - ./externalsecret.yaml
   - ./helmrelease.yaml
-  - ./export-pv.yaml
-  - ./export-cronjob.yaml
   - ../../../../templates/gatus/guarded
