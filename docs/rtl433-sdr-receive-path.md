@@ -468,7 +468,7 @@ That should print YAML. If it prints `ENC[AES256_GCM...`, the Kustomization did 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | `rtl-433` pod `Pending`, *Insufficient devic.es/rtl-sdr* | plugin doesn't see the dongle | check `kubectl get node <node> -o jsonpath='{.status.allocatable}'`; confirm the USB id with `lsusb` — clones may be `0bda:2832` (already matched) or something else entirely |
-| `usb_claim_interface error -6` | the DVB kernel driver grabbed the dongle first | blacklist it via a kernel arg in `talos/all/00-install.yaml`: `machine.install.extraKernelArgs: [modprobe.blacklist=dvb_usb_rtl28xxu]`. Costs a node reboot, so not applied pre-emptively — Talos's trimmed kernel may not ship the module at all |
+| `usb_claim_interface error -6` | the DVB kernel driver grabbed the dongle first | If the module is present, add `modprobe.blacklist=dvb_usb_rtl28xxu` to the node's Image Factory schematic under `customization.extraKernelArgs`. This requires an OS upgrade and reboot. |
 | Pod runs, zero decodes | wrong band, or antenna | confirm the sensors really are Interlogix; check the antenna is **vertical**, not a V, and ~22 cm per element |
 | Decodes appear but no HA entities | MQTT integration not added | stage 10 — it is a UI step, see below |
 | Entities go `unavailable` after 3h | `expire_after` firing | either the sensor is genuinely silent (battery) or the supervisory interval is longer than assumed — stretch the value |

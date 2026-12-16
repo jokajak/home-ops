@@ -1,6 +1,8 @@
-# Enable KubePrism
-machine:
-  features:
-    kubePrism:
-      enabled: true
-      port: 7445
+apiVersion: v1alpha1
+kind: KubePrismConfig
+port: 7445
+---
+# Match the existing nodes upgraded from 1.13, including host monitoring.
+apiVersion: v1alpha1
+kind: SecurityProfileConfig
+workloadIsolation: false

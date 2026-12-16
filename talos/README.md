@@ -42,6 +42,12 @@ which is why most files here are `.yaml.tpl`.
 
 ## Requirements
 
+Use topf 0.6.2 and Talos 1.14 tools for this tree. Topf generates the default
+discovery service; don't add a second `cluster.discovery` block. The kubelet
+still uses `machine.kubelet` because `KubeletConfig` can't expose the existing
+OpenEBS data at `/var/openebs/local`. Don't remove that mount or change the
+storage path without migrating the local volumes first.
+
 `topf` needs the **`sops` binary on `PATH`**. It shells out to `sops filestatus`
 to decide whether a file is encrypted, and if `sops` is missing it silently
 treats `topf.yaml` as plaintext and fails with confusing YAML parse errors. The
@@ -61,8 +67,9 @@ task talos:apply           # apply to every node (node=<regex> for one)
 task talos:schematic-ids   # resolved image factory schematic IDs
 ```
 
-`task talos:render` and `task talos:diff` touch no node and are the right way to
-check a change before applying it.
+`task talos:render` runs offline. `task talos:diff node='^<hostname>$'` asks
+the selected node to validate a dry run. A maintenance-mode node has no
+active config to compare against, so review the full proposed configuration.
 
 ## Media VLAN host link
 
@@ -107,9 +114,9 @@ Editing a schematic file changes the node's installer image and therefore needs
 a Talos upgrade, not just an apply. A brand-new schematic the factory has never
 seen must be registered once with `--submit-to-factory`.
 
-> **Declared, not yet installed.** `install.image` is only read at install or
-> upgrade time, and a Talos upgrade does not rewrite it, so changing a schematic
-> here does nothing until a node is next upgraded or reinstalled. As of
+> **Declared, not yet installed.** Editing `UnattendedInstallConfig.installer.image`
+> does not update a running OS. The next upgrade or reinstall must use the
+> new schematic to pick up the change. As of
 > 2026-08-17 all six nodes still run the empty schematic `376567988…` while
 > declaring `9e8cc193…` / `ee21ef4a…`; `intel-ucode` and the Pi overlay land at
 > the next upgrade. This is also why the fleet ran the empty schematic for so
