@@ -1,12 +1,8 @@
 # renovate: datasource=docker depName=ghcr.io/siderolabs/installer
-talosVersion: v1.14.0
+talosVersion: v1.14.8
+# Match the running kubelet before topf apply; Tuppr targets can lead the fleet.
 # renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
-# Keep this at the running Kubernetes version while Talos 1.13 nodes remain:
-# Talos 1.13 rejects Kubernetes 1.37 images during topf diff/apply. The
-# tuppr upgrade targets are separate and may not have reached the fleet.
-# After any actual upgrade, align this with the running version before another
-# topf apply, or it can roll Kubernetes images back.
-kubernetesVersion: v1.36.4
+kubernetesVersion: v1.37.4
 clusterName: home-kubernetes
 clusterEndpoint: ENC[AES256_GCM,data:0DKrl3q3P4DnTcc5vUgaRt8YdbKBcUuok6v5,iv:KDBqrGoaEXoRQSDoDWTVBhlgAv/plX4iAEgGwFQHm3M=,tag:K7MgqMEW5NFsiWuSHk7mkA==,type:str]
 schematicId: "@schematic.yaml.tpl"
