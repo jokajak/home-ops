@@ -19,7 +19,8 @@ spec:
     name: home-kubernetes
   wait: true
   dependsOn:
-    - name: vpn-gateway
+    - name: generic-device-plugin
+    - name: cluster-apps-external-secrets-bitwarden
     - name: cluster-apps-csi-driver-nfs
   postBuild:
     substitute:
