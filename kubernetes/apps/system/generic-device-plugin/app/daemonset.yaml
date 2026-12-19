@@ -23,7 +23,7 @@ spec:
         - operator: "Exists"
           effect: "NoSchedule"
       containers:
-        - image: docker.io/squat/generic-device-plugin:0.2.0
+        - image: docker.io/squat/generic-device-plugin:0.3.0
           args:
             # Devices are advertised as <domain>/<name>. Upstream's
             # default moved from squat.ai to devic.es; pin it here
