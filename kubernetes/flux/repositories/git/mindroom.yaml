@@ -9,7 +9,7 @@ spec:
   interval: 30m
   url: https://github.com/mindroom-ai/mindroom.git
   ref:
-    commit: 5e7c1569f468e79cdeb6d24a91a64071b628fb83
+    commit: c4f42c50aa2b11458d85b80d889317353cf08de7
   ignore: |
     /*
     !/cluster
