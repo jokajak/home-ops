@@ -27,7 +27,7 @@ Create these in Bitwarden (same organization + collection as the generated ones)
 | `home assistant` | fields | `default/home-assistant` | Home Assistant |
 | `maxmind api` | `username`, `password` | `observability/vector` | maxmind.com |
 | `opn-plugins signing key` | fields | `actions-runner-system/runner-scale-set` | generated offline |
-| `vpn-gateway-secrets` | fields | `vpn/gateway` | the VPN provider |
+| `vpn-gateway-secrets` | fields | `downloads/qbittorrent` | the VPN provider |
 
 Two more — `authentik-github-creds` and `authentik-google-creds` — are also hand-made, but read by
 `terraform/authentik` through a `data "bitwarden_item_login"` lookup rather than by

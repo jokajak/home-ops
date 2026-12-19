@@ -2,11 +2,11 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: vpn-dns-config
+  name: qbittorrent-dns
 data:
   dnsdist.conf: |
-    -- Listen on all interfaces (clients reach this pod via 192.168.24.253)
-    setLocal("0.0.0.0:53", {})
+    -- Only the containers in this pod use this resolver.
+    setLocal("127.0.0.1:53", {})
 
     -- K8S DNS
     newServer({
