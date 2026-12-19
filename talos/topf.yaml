@@ -2,7 +2,7 @@
 talosVersion: v1.14.8
 # Match the running kubelet before topf apply; Tuppr targets can lead the fleet.
 # renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
-kubernetesVersion: v1.37.4
+kubernetesVersion: v1.38.0
 clusterName: home-kubernetes
 clusterEndpoint: ENC[AES256_GCM,data:0DKrl3q3P4DnTcc5vUgaRt8YdbKBcUuok6v5,iv:KDBqrGoaEXoRQSDoDWTVBhlgAv/plX4iAEgGwFQHm3M=,tag:K7MgqMEW5NFsiWuSHk7mkA==,type:str]
 schematicId: "@schematic.yaml.tpl"
