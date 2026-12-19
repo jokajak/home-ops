@@ -4,6 +4,92 @@ Most of what is reproducible about Home Assistant lives in the YAML packages und
 [`app/`](./app), mounted into `/config/packages`. This file covers the parts that are
 configured in HA's own UI and therefore written down here rather than reconciled.
 
+## Who owns what: UI and Git
+
+Home Assistant has two sources of truth, the UI and Git, and that is deliberate. Integrations
+are set up in the app; the entities built on top of them are defined in code. What breaks
+things is one object defined in both places, so the rule is: **every object has exactly one
+owner.**
+
+- **UI owns** integrations and their config entries, devices, areas, labels, entity renames
+  (see [`docs/home-assistant-entity-naming.md`](../../../../docs/home-assistant-entity-naming.md)),
+  and experiments that haven't settled. These live in `/config/.storage` on the VolSync-backed
+  `home-assistant` claim. `configuration.yaml` is on that claim too and is not in Git.
+- **Git owns** the model layer (below), YAML-only integration options such as the recorder and
+  the InfluxDB allowlist, and anything else once it has settled.
+
+### Layers
+
+| Layer | What it holds | Owner | References |
+|---|---|---|---|
+| Integrations | Raw entities, whatever each device happens to report | UI | — |
+| Model | Stable entities with names chosen here: template sensors, helpers, groups, and automations that only keep derived state up to date | Git | Raw entities |
+| Behavior | Automations and scripts that change something outside HA (notify, switch a light, pause Pi-hole) | UI while experimental, Git once settled | Model entities |
+| View | Dashboards | UI while experimental, Git once settled | Model entities |
+
+Only the model layer touches raw entity ids, so swapping a smart plug means editing one
+template, not every dashboard and automation that cares about it. To tell model from behavior,
+ask "does it change anything outside HA?" The washer done-flag automation only sets an
+`input_boolean`, so it is model. The Pi-hole pause script calls `pi_hole.disable`, so it is
+behavior.
+
+The model layer is one layer, not one file. Every file under `/config/packages` is its own
+package, so it can be split by area or system as it grows.
+
+### References only go one way
+
+- Anything in the UI may use Git's model entities.
+- In Git, only the model layer references raw, UI-owned entities. Nothing in Git depends on a
+  UI-created helper, script or automation, because a rebuild from Git wouldn't have it.
+
+### Promoting something from the UI to Git
+
+A promotion is a move, not a copy: delete the UI copy as part of the same change.
+
+If both exist, the UI copy keeps the plain entity id and the Git one gets a `_2` suffix, so
+everything pointing at the plain id keeps reading the stale UI copy. A duplicated automation
+runs twice. Delete the UI copy before the merge reaches HA. If a `_2` shows up anyway, delete
+the UI copy and rename the `_2` entity back in Settings > Entities.
+
+### Guardrails (ideas, none in place yet)
+
+- A template sensor counting entities whose id ends in `_2`, so a collision is visible.
+- A CI lint that fails when a Git dashboard or behavior automation references an entity the
+  model layer doesn't define.
+- `hass --script check_config` in CI. It would need a stub `configuration.yaml`, and it can't
+  read the SOPS-encrypted packages without the age key.
+- A periodic read-only snapshot of `.storage`, so UI-side changes show up as diffs.
+- Owner labels (for example `git` and `ui`) on entities and automations, so the owner is
+  visible from the UI.
+
+### Where things live today
+
+Packages are split by feature, one ConfigMap each, mounted at `/config/packages/<name>.yaml`:
+
+| Package | ConfigMap | Contents | Layer |
+|---|---|---|---|
+| `recorder` | [`configmap.yaml`](./app/configmap.yaml) | Recorder options | Integration options |
+| `rtl433` | [`configmap-rtl433.sops.yaml`](./app/configmap-rtl433.sops.yaml) | MQTT entities for the security sensors (the broker is a UI entry) | Integration |
+| `pollen` | [`configmap-pollen.yaml`](./app/configmap-pollen.yaml) | Scrape sensors | Integration |
+| `influxdb` | [`configmap-influxdb.sops.yaml`](./app/configmap-influxdb.sops.yaml) | InfluxDB allowlist, TV power template sensors | Integration options, model |
+| `laundry` | [`configmap-laundry.yaml`](./app/configmap-laundry.yaml) | Washer helper, status sensor, done-flag automation | Model |
+| `pihole` | [`configmap-pihole.yaml`](./app/configmap-pihole.yaml) | Pause timer and length helper; pause script and automations | Model, behavior |
+| `home_dashboard` | [`configmap-home-dashboard.yaml`](./app/configmap-home-dashboard.yaml) | Home (draft) dashboard; two TV template sensors | View, model |
+| `air_quality` | [`configmap-air-quality.yaml`](./app/configmap-air-quality.yaml) | Air Quality dashboard | View |
+
+In the UI: every integration's config entry, the main **Home** dashboard (including the
+Pi-hole badges), and any automations, scripts and helpers created there.
+
+Where that doesn't match the model yet:
+
+- **Split by feature, not by layer.** Model entities sit inside feature packages (`laundry`,
+  `pihole`, `influxdb`) and inside a dashboard package (`home_dashboard`). `laundry` is all
+  model, so it only needs to move; `pihole` mixes model and behavior.
+- **Git dashboards reference raw entities.** Home (draft) points straight at device entities
+  (lights, climate, media players, covers, cameras), relying on the naming convention for
+  stable ids. Air Quality reads the pollen scrape sensors directly.
+- **No guardrails** from the list above exist yet.
+
 ## Assist on the local lane (`local-qwen`)
 
 Home Assistant's conversation agent uses HearthAI's LiteLLM, restricted to the `local-qwen`
