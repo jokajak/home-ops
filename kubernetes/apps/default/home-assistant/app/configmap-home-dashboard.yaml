@@ -114,6 +114,16 @@ data:
                 entity_id: input_boolean.washer_done
             hold_action:
               action: more-info
+          # Distiller: Running / Not running from the basement sink plug
+          # (distiller.yaml). Always shown; tap opens the details.
+          - type: entity
+            entity: binary_sensor.basement_distiller
+            name: Distiller
+            show_name: true
+            show_state: true
+            show_icon: true
+            tap_action:
+              action: more-info
         sections:
           # --- Today ---------------------------------------------------------------
           - type: grid

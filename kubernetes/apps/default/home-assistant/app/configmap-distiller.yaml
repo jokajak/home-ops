@@ -1,0 +1,43 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.26.1-standalone-strict/configmap-v1.json
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: home-assistant-distiller
+  namespace: default
+  labels:
+    app.kubernetes.io/name: home-assistant
+data:
+  # Mounted at /config/packages/distiller.yaml; picked up via
+  # `homeassistant: packages: !include_dir_named packages` in configuration.yaml.
+  #
+  # Backend for the distiller badge on the Home (draft) dashboard
+  # (configmap-home-dashboard.yaml): binary_sensor.basement_distiller, on while
+  # the water distiller runs. The input is sensor.basementsinkright_power, the
+  # smart plug at the basement sink that the distiller is plugged into.
+  #
+  # Defined in YAML, so this must NOT also exist as a UI helper: a UI helper with
+  # the same name takes the plain entity_id and this one gets a _2 suffix,
+  # leaving the badge pointed at the wrong entity.
+  distiller.yaml: |
+    template:
+      - binary_sensor:
+          # The distiller draws 700+ W while heating and close to 0 W when off,
+          # so 100 W sits well clear of both. delay_off rides out a brief dip in
+          # the plug's reading so the badge doesn't flicker to off mid-run.
+          # The icon repeats the state logic instead of reading this.state, which
+          # holds the previous state while the template renders.
+          - name: Basement distiller
+            unique_id: basement_distiller
+            device_class: running
+            state: >-
+              {{ states('sensor.basementsinkright_power') | float(0) > 100 }}
+            delay_on: "00:00:15"
+            delay_off: "00:01:00"
+            # Unavailable (not "off") when the plug drops off the network.
+            availability: >-
+              {{ has_value('sensor.basementsinkright_power') }}
+            icon: >-
+              {{ 'mdi:water-boiler'
+                 if states('sensor.basementsinkright_power') | float(0) > 100
+                 else 'mdi:water-boiler-off' }}
