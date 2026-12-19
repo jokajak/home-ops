@@ -38,6 +38,7 @@ references it.
 | Playroom | `playroom` |
 | Upstairs (whole-floor devices) | `upstairs` |
 | Downstairs (whole-floor devices) | `downstairs` |
+| Basement | `basement` |
 
 Add rows as rooms are brought onto the dashboard.
 

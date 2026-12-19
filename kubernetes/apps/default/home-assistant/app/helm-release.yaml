@@ -182,6 +182,15 @@ spec:
           - path: /config/packages/laundry.yaml
             subPath: laundry.yaml
             readOnly: true
+      # Distiller badge on the Home (draft) dashboard: the running sensor built
+      # from the basement sink plug's power. The badge itself is in the dashboard.
+      distiller-config:
+        type: configMap
+        name: home-assistant-distiller
+        globalMounts:
+          - path: /config/packages/distiller.yaml
+            subPath: distiller.yaml
+            readOnly: true
       # Pollen/mold panel. Two mounts off one ConfigMap: the package registers the
       # dashboard with Lovelace, the dashboard file holds the cards. Both have to
       # be on disk before HA starts -- a YAML dashboard is read at setup, not on
