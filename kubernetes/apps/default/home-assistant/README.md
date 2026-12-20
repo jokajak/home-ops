@@ -76,6 +76,7 @@ Packages are split by feature, one ConfigMap each, mounted at `/config/packages/
 | `pihole` | [`configmap-pihole.yaml`](./app/configmap-pihole.yaml) | Pause timer and length helper; pause script and automations | Model, behavior |
 | `home_dashboard` | [`configmap-home-dashboard.yaml`](./app/configmap-home-dashboard.yaml) | Home (draft) dashboard; two TV template sensors | View, model |
 | `air_quality` | [`configmap-air-quality.yaml`](./app/configmap-air-quality.yaml) | Air Quality dashboard | View |
+| `command_center` | [`configmap-command-center.yaml`](./app/configmap-command-center.yaml) | Command Center wall-panel dashboard | View |
 
 In the UI: every integration's config entry, the main **Home** dashboard (including the
 Pi-hole badges), and any automations, scripts and helpers created there.
@@ -89,6 +90,43 @@ Where that doesn't match the model yet:
   (lights, climate, media players, covers, cameras), relying on the naming convention for
   stable ids. Air Quality reads the pollen scrape sensors directly.
 - **No guardrails** from the list above exist yet.
+
+## Command Center wall panel (Fire HD 10)
+
+A Fire HD 10 in landscape runs [Fully Kiosk Browser](https://www.fully-kiosk.com) pointed at
+the **Command Center** dashboard (`/command-center/home`): the family calendars for the next
+7 days, clock and weather, and light and outlet tiles. Core cards only, so a broken HACS card
+can't blank the panel.
+
+Fully rather than the HA Companion app: Fire OS has no Google Play, the Appstore's HA build
+is the minimal flavour and lags releases, and Fully's **Plus** licence (one-time, per device)
+adds motion wake, the screensaver, and Remote Admin. Remote Admin is what the core
+[Fully Kiosk integration](https://www.home-assistant.io/integrations/fully_kiosk/) talks to;
+it exposes the screen, brightness, battery and charging state to HA.
+
+### Owner steps (one-off)
+
+1. **Calendars.** Connect the family calendars in Settings > Devices & services (Google
+   Calendar, CalDAV for iCloud, or Local Calendar). Then either rename the calendar entities
+   to the ids in the dashboard's calendar card or change the card to match. They are UI config
+   entries, so nothing in Git sets them up.
+2. **Kiosk user.** Settings > People > add a person with login, **not** an administrator, and
+   "Can only log in from the local network" on. The tablet signs in as this user, which is why
+   the dashboard is not `require_admin`.
+3. **Tablet.** Enable Developer Options and *Apps from Unknown Sources* for Silk, download the
+   Fully APK from fully-kiosk.com, and install it. Start URL
+   `https://home.${SECRET_DOMAIN}/command-center/home`, Start on boot on. Fire OS won't let
+   Fully replace the launcher, so rely on Start on boot rather than Kiosk Mode's home lock.
+4. **Keep it awake and connected.** Fire Settings > Battery: turn off Automatic Low Power
+   Mode, Automatic Smart Suspend and Scheduled Smart Suspend; these drop Wi-Fi and are the
+   usual cause of a frozen panel. In Fully, turn on Web Auto Reload > Auto Reload on Network
+   Reconnect.
+5. **Plus licence and integration.** Buy Plus, enable Remote Administration with a password,
+   then add the **Fully Kiosk Browser** integration in HA with the tablet's address and that
+   password.
+6. **Battery.** A Fire tablet left on the charger permanently can swell. Put the charger on a
+   smart plug and have HA keep the battery roughly between 30 and 80 % using the integration's
+   battery sensor (a UI automation until it settles; it is behaviour, not model).
 
 ## Assist on the local lane (`local-qwen`)
 

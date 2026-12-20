@@ -1,0 +1,282 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.26.1-standalone-strict/configmap-v1.json
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: home-assistant-command-center
+  namespace: default
+  labels:
+    app.kubernetes.io/name: home-assistant
+data:
+  # ---------------------------------------------------------------------------
+  # Mounted at /config/packages/command_center.yaml. Same mechanics and naming
+  # traps as configmap-air-quality.yaml: package file uses an UNDERSCORE, the
+  # dashboard url_path a HYPHEN.
+  #
+  # Wall-panel dashboard for the Fire HD 10 running Fully Kiosk Browser: the
+  # family calendars at a glance plus light and outlet control. Not admin-only,
+  # because the tablet signs in as a dedicated non-admin user (see the README).
+  #
+  # Core cards only (calendar, clock, weather-forecast, tile, button), so the
+  # panel keeps working if a HACS card breaks after an update.
+  # ---------------------------------------------------------------------------
+  command_center.yaml: |
+    lovelace:
+      dashboards:
+        command-center:
+          mode: yaml
+          filename: dashboards/command-center.yaml
+          title: Command Center
+          icon: mdi:tablet-dashboard
+          show_in_sidebar: true
+          require_admin: false
+
+  # ---------------------------------------------------------------------------
+  # Mounted at /config/dashboards/command-center.yaml.
+  #
+  # Sized for a Fire HD 10 in landscape: 1920x1200 at a device pixel ratio of
+  # 1.5 is a 1280x800 CSS viewport, which fits three section columns. Row 1 is
+  # the calendar (two columns) beside the clock, weather and an all-lights-off
+  # button; row 2 is lights (two columns) beside outlets.
+  #
+  # Tiles: tap toggles, hold opens the more-info dialog (brightness, colour).
+  # ---------------------------------------------------------------------------
+  dashboard.yaml: |
+    views:
+      - title: Command Center
+        path: home
+        icon: mdi:tablet-dashboard
+        type: sections
+        max_columns: 3
+        header:
+          layout: center
+          badges_position: top
+          badges_wrap: scroll
+        badges:
+          - type: entity
+            entity: person.josh
+            show_name: true
+            show_state: true
+            show_icon: true
+          - type: entity
+            entity: person.emily
+            show_name: true
+            show_state: true
+            show_icon: true
+          - type: entity
+            entity: person.oliver
+            show_name: true
+            show_state: true
+            show_icon: true
+          # Same washer badge as Home (draft): shown while it runs and for
+          # 30 min after (laundry.yaml); tap clears "Done".
+          - type: entity
+            entity: sensor.washer_status
+            show_name: false
+            show_state: true
+            show_icon: true
+            visibility:
+              - condition: state
+                entity: sensor.washer_status
+                state_not: Idle
+            tap_action:
+              action: perform-action
+              perform_action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.washer_done
+            hold_action:
+              action: more-info
+          # Distiller: shown only while it runs (distiller.yaml).
+          - type: entity
+            entity: binary_sensor.basement_distiller
+            name: Distiller
+            show_name: true
+            show_state: true
+            show_icon: true
+            visibility:
+              - condition: state
+                entity: binary_sensor.basement_distiller
+                state: "on"
+        sections:
+          # --- Calendar ------------------------------------------------------------
+          # listWeek is the next 7 days as a list, which reads at a glance from
+          # across a room; the card's own buttons switch to month or day.
+          #
+          # TODO(owner): these are placeholders until the family calendars are
+          # connected in HA (a UI config entry). Replace them with the real
+          # calendar entity ids, or rename those entities to match.
+          - type: grid
+            column_span: 2
+            cards:
+              - type: heading
+                heading: Family calendar
+                heading_style: title
+                icon: mdi:calendar-month
+              - type: calendar
+                initial_view: listWeek
+                entities:
+                  - calendar.family
+                grid_options:
+                  columns: full
+
+          # --- Now -----------------------------------------------------------------
+          - type: grid
+            cards:
+              - type: clock
+                clock_size: large
+                time_format: "12"
+                date_format: full
+                grid_options:
+                  columns: full
+              - type: weather-forecast
+                entity: weather.forecast_home
+                forecast_type: daily
+                show_current: true
+                show_forecast: true
+                grid_options:
+                  columns: full
+              # Explicit list rather than `entity_id: all`, so outdoor and
+              # holiday lights are never switched off by accident. Add new
+              # indoor rooms here when they get a tile below.
+              - type: button
+                name: All lights off
+                icon: mdi:lightbulb-group-off
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: light.turn_off
+                  target:
+                    entity_id:
+                      - light.kitchen_lights
+                      - light.foyer_lights
+                      - light.office_lights
+                      - light.playroom_lights
+                      - light.oliver_bedroom_lights
+                      - light.primary_bedroom_lamps
+                      - light.primary_bedroom_fan_light
+                  confirmation:
+                    text: Turn off every light in the house?
+                grid_options:
+                  columns: full
+                  rows: 2
+
+          # --- Lights --------------------------------------------------------------
+          # Entity ids follow docs/home-assistant-entity-naming.md, the same ones
+          # Home (draft) uses. A two-column section has a 24-column grid, so
+          # columns: 8 gives three tiles per row.
+          - type: grid
+            column_span: 2
+            cards:
+              - type: heading
+                heading: Lights
+                heading_style: title
+                icon: mdi:lightbulb-group
+              - type: tile
+                entity: light.kitchen_lights
+                name: Kitchen
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: more-info
+                icon_tap_action:
+                  action: toggle
+                grid_options:
+                  columns: 8
+                  rows: 1
+              - type: tile
+                entity: light.foyer_lights
+                name: Foyer
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: more-info
+                icon_tap_action:
+                  action: toggle
+                grid_options:
+                  columns: 8
+                  rows: 1
+              - type: tile
+                entity: light.office_lights
+                name: Office
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: more-info
+                icon_tap_action:
+                  action: toggle
+                grid_options:
+                  columns: 8
+                  rows: 1
+              - type: tile
+                entity: light.playroom_lights
+                name: Playroom
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: more-info
+                icon_tap_action:
+                  action: toggle
+                grid_options:
+                  columns: 8
+                  rows: 1
+              - type: tile
+                entity: light.oliver_bedroom_lights
+                name: O Bedroom
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: more-info
+                icon_tap_action:
+                  action: toggle
+                grid_options:
+                  columns: 8
+                  rows: 1
+              - type: tile
+                entity: light.primary_bedroom_lamps
+                name: Bedroom lamps
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: more-info
+                icon_tap_action:
+                  action: toggle
+                grid_options:
+                  columns: 8
+                  rows: 1
+              - type: tile
+                entity: light.primary_bedroom_fan_light
+                name: Bedroom fan light
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: more-info
+                icon_tap_action:
+                  action: toggle
+                grid_options:
+                  columns: 8
+                  rows: 1
+
+          # --- Outlets -------------------------------------------------------------
+          # Only outlets that are safe to cut from a wall panel. Plugs that feed
+          # an appliance mid-cycle (the washer, the basement sink plug the
+          # distiller runs on) are deliberately left off.
+          #
+          # TODO(owner): add the other smart plugs you want here.
+          - type: grid
+            cards:
+              - type: heading
+                heading: Outlets
+                heading_style: title
+                icon: mdi:power-socket-us
+              - type: tile
+                entity: switch.office_desk
+                name: Office desk
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: more-info
+                icon_tap_action:
+                  action: toggle
+                grid_options:
+                  columns: full
+                  rows: 1
