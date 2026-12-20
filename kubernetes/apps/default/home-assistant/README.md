@@ -106,10 +106,25 @@ it exposes the screen, brightness, battery and charging state to HA.
 
 ### Owner steps (one-off)
 
-1. **Calendars.** Connect the family calendars in Settings > Devices & services (Google
-   Calendar, CalDAV for iCloud, or Local Calendar). Then either rename the calendar entities
-   to the ids in the dashboard's calendar card or change the card to match. They are UI config
-   entries, so nothing in Git sets them up.
+1. **Calendars (Google Calendar).** The integration and its OAuth client are UI-owned; nothing
+   in Git sets them up. Steps follow the
+   [integration docs](https://www.home-assistant.io/integrations/google/):
+   - In the Google Cloud console, create a project and enable the **Google Calendar API**.
+   - Google Auth Platform > **Get started**: audience **External**. Under **Branding**, use
+     `https://home-assistant.io` for the three app-domain links and `home-assistant.io` as the
+     authorized domain. Under **Audience**, **Publish app**; left in Testing, the token
+     expires every 7 days.
+   - **Clients > Create client**: type **Web application**, authorized redirect URI
+     `https://my.home-assistant.io/redirect/oauth` (literal, not a placeholder). Note the
+     client ID and secret; Google shows the secret once.
+   - In HA: Settings > Devices & services > Add integration > **Google Calendar**, paste the
+     client ID and secret, sign in, and accept the "app not verified" warning (it is your own
+     client). Then in the entry's **Configure**, choose **Read-only access**: the panel only
+     reads.
+   - Each calendar under *My Calendars* becomes `calendar.<name>`. Calendars someone else owns
+     and only shares with you may not appear; the docs only promise *My Calendars*. Put the
+     family ones in the dashboard's calendar card (replace `calendar.family`), or rename one
+     entity to `calendar.family`.
 2. **Kiosk user.** Settings > People > add a person with login, **not** an administrator, and
    "Can only log in from the local network" on. The tablet signs in as this user, which is why
    the dashboard is not `require_admin`.

@@ -102,9 +102,9 @@ data:
           # listWeek is the next 7 days as a list, which reads at a glance from
           # across a room; the card's own buttons switch to month or day.
           #
-          # TODO(owner): these are placeholders until the family calendars are
-          # connected in HA (a UI config entry). Replace them with the real
-          # calendar entity ids, or rename those entities to match.
+          # TODO(owner): placeholder until the Google Calendar integration (a UI
+          # config entry, see the README) is connected. It creates one
+          # calendar.<name> per calendar; list the family ones here.
           - type: grid
             column_span: 2
             cards:
