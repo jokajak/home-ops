@@ -96,9 +96,16 @@ Where that doesn't match the model yet:
 A Fire HD 10 in landscape runs [Fully Kiosk Browser](https://www.fully-kiosk.com) pointed at
 the **Command Center** dashboard. It has two views, switched with HA's tabs: **Calendar**
 (`/command-center/home`, the start page) shows the family calendars as a month, and **House**
-(`/command-center/house`) has the light and outlet tiles and All lights off. Both share the
-time, date and a badge row (weather, lights on, washer, distiller). Core cards only, so a
-broken HACS card can't blank the panel.
+(`/command-center/house`) has one card per room and All lights off. Both share the time, date
+and a badge row (weather, lights on, washer, distiller).
+
+The House view's room cards are [room-card-minimalist](https://github.com/unbekannt3/room-card-minimalist):
+temperature and humidity where the room has a sensor, plus up to four indicators (lights and
+outlets toggle, the rest open more-info). Tapping a room opens a
+[Bubble Card](https://github.com/Clooos/Bubble-Card) pop-up with every device in it. Both are
+HACS cards and must be installed; the Calendar view uses core cards only, so a broken HACS
+card can't blank the calendar. Each pop-up lists its devices by hand: add a tile when a device
+joins a room.
 
 Fully rather than the HA Companion app: Fire OS has no Google Play, the Appstore's HA build
 is the minimal flavour and lags releases, and Fully's **Plus** licence (one-time, per device)

@@ -17,8 +17,14 @@ data:
   # family calendars at a glance plus light and outlet control. Not admin-only,
   # because the tablet signs in as a dedicated non-admin user (see the README).
   #
-  # Core cards only (calendar, markdown, tile, button), so the panel keeps
-  # working if a HACS card breaks after an update.
+  # The Calendar view uses core cards only. The House view uses two HACS
+  # cards the owner already has: room-card-minimalist for the room cards and
+  # Bubble Card for each room's pop-up. If either breaks after an update,
+  # only the House view is affected.
+  #
+  # Flux postBuild substitution is on for this ConfigMap (the default), so no
+  # Bubble `styles:` JS templates here: Flux would rewrite their dollar-brace
+  # syntax. See configmap-home-dashboard.yaml for the opt-out if one is needed.
   # ---------------------------------------------------------------------------
   command_center.yaml: |
     lovelace:
@@ -32,8 +38,8 @@ data:
           require_admin: false
 
     # Model entity for the panel's "lights on" badge: how many of the house's
-    # indoor lights are on. Keep this list in step with the dashboard's light
-    # tiles and its "All lights off" button.
+    # indoor lights are on. Keep this list in step with the dashboard's
+    # "All lights off" button.
     template:
       - sensor:
           - name: Lights on
@@ -58,12 +64,13 @@ data:
   # Sized for a Fire HD 10 in landscape: 1920x1200 at a device pixel ratio of
   # 1.5 is a 1280x800 CSS viewport. Two views, switched with HA's own tabs:
   #   - Calendar (path "home", the tablet's start page): the month at a glance.
-  #   - House (path "house"): light tiles, All lights off, outlets.
+  #   - House (path "house"): one card per room; tap a room for a pop-up
+  #     of its devices. All lights off sits with the rooms.
   # Both share one header (time and date) and one badge row (weather, lights
   # on, washer, distiller), written once with YAML anchors.
   #
   # Each section spans all three columns, so its grid is 36 columns wide and
-  # columns: 9 gives four tiles per row.
+  # columns: 9 gives four cards per row.
   #
   # Tiles: tap toggles, hold opens the more-info dialog (brightness, colour).
   # ---------------------------------------------------------------------------
@@ -177,8 +184,13 @@ data:
                   rows: 13
 
       # === House ==============================================================
-      # Tiles for now; a floor-plan view with a floor switcher is the longer-
-      # term idea (one picture-elements card per floor).
+      # One card per room (the owner's room-card-minimalist sketch): name,
+      # temperature and humidity where the room has a sensor, and up to four
+      # indicators. Light and outlet indicators toggle; the rest open the
+      # more-info dialog. Tapping the card opens the room's Bubble pop-up with
+      # every device in it.
+      #
+      # A floor-plan view with a floor switcher is the longer-term idea.
       - title: House
         path: house
         icon: mdi:home-lightbulb
@@ -187,110 +199,336 @@ data:
         header: *panel_header
         badges: *panel_badges
         sections:
-          # --- Lights ------------------------------------------------------------
+          # --- Rooms -------------------------------------------------------------
           # Entity ids follow docs/home-assistant-entity-naming.md, the same ones
-          # Home (draft) uses.
+          # Home (draft) uses. Hash names below must match each pop-up's hash.
           - type: grid
             column_span: 3
             cards:
               - type: heading
-                heading: Lights
+                heading: Rooms
                 heading_style: title
-                icon: mdi:lightbulb-group
-              - type: tile
-                entity: light.kitchen_lights
+                icon: mdi:floor-plan
+              - type: custom:room-card-minimalist
                 name: Kitchen
-                vertical: true
+                icon: mdi:stove
+                card_template: orange
+                background_type: color
+                compact: true
+                use_template_color_for_title: false
+                use_template_color_for_secondary: false
                 tap_action:
-                  action: toggle
+                  action: navigate
+                  navigation_path: "#kitchen"
                 hold_action:
-                  action: more-info
-                icon_tap_action:
-                  action: toggle
+                  action: none
+                entities:
+                  - type: entity
+                    entity: light.kitchen_lights
+                    icon: mdi:lightbulb-group
+                    icon_off: mdi:lightbulb-group-off
+                    on_state: "on"
+                    template_on: yellow
+                    use_light_color: true
+                    tap_action:
+                      action: toggle
+                  - type: entity
+                    entity: binary_sensor.apollo_mtr_1_2fb068_ld2450_presence
+                    icon: mdi:motion-sensor
+                    icon_off: mdi:motion-sensor-off
+                    on_state: "on"
+                    template_on: green
+                    tap_action:
+                      action: more-info
                 grid_options:
                   columns: 9
-                  rows: 2
-              - type: tile
-                entity: light.foyer_lights
+              - type: custom:room-card-minimalist
                 name: Foyer
-                vertical: true
+                icon: mdi:chandelier
+                card_template: yellow
+                background_type: color
+                compact: true
+                use_template_color_for_title: false
+                use_template_color_for_secondary: false
                 tap_action:
-                  action: toggle
+                  action: navigate
+                  navigation_path: "#foyer"
                 hold_action:
-                  action: more-info
-                icon_tap_action:
-                  action: toggle
+                  action: none
+                entities:
+                  - type: entity
+                    entity: light.foyer_lights
+                    icon: mdi:chandelier
+                    icon_off: mdi:chandelier
+                    on_state: "on"
+                    template_on: yellow
+                    use_light_color: true
+                    tap_action:
+                      action: toggle
                 grid_options:
                   columns: 9
-                  rows: 2
-              - type: tile
-                entity: light.office_lights
+              - type: custom:room-card-minimalist
                 name: Office
-                vertical: true
+                icon: mdi:desk
+                card_template: orange
+                background_type: color
+                compact: true
+                use_template_color_for_title: false
+                use_template_color_for_secondary: false
+                secondary: >-
+                  {{ state_attr('climate.office_fan', 'current_temperature') }} °F · {{ states('sensor.office_humidity', with_unit=True) }}
                 tap_action:
-                  action: toggle
+                  action: navigate
+                  navigation_path: "#office"
                 hold_action:
-                  action: more-info
-                icon_tap_action:
-                  action: toggle
+                  action: none
+                entities:
+                  - type: entity
+                    entity: light.office_lights
+                    icon: mdi:floor-lamp-dual
+                    icon_off: mdi:floor-lamp-dual-outline
+                    on_state: "on"
+                    template_on: yellow
+                    use_light_color: true
+                    tap_action:
+                      action: toggle
+                  - type: entity
+                    entity: switch.office_desk
+                    icon: mdi:power-plug
+                    icon_off: mdi:power-plug-off
+                    on_state: "on"
+                    template_on: yellow
+                    tap_action:
+                      action: toggle
+                  - type: template
+                    condition: "{{ not is_state('climate.office_fan', 'off') }}"
+                    icon: mdi:fan
+                    icon_off: mdi:fan-off
+                    template_on: lightblue
+                  - type: entity
+                    entity: binary_sensor.office_occupied
+                    icon: mdi:account
+                    icon_off: mdi:account-outline
+                    on_state: "on"
+                    template_on: green
+                    tap_action:
+                      action: more-info
                 grid_options:
                   columns: 9
-                  rows: 2
-              - type: tile
-                entity: light.playroom_lights
+              - type: custom:room-card-minimalist
                 name: Playroom
-                vertical: true
+                icon: mdi:teddy-bear
+                card_template: pink
+                background_type: color
+                compact: true
+                use_template_color_for_title: false
+                use_template_color_for_secondary: false
                 tap_action:
-                  action: toggle
+                  action: navigate
+                  navigation_path: "#playroom"
                 hold_action:
-                  action: more-info
-                icon_tap_action:
-                  action: toggle
+                  action: none
+                entities:
+                  - type: entity
+                    entity: light.playroom_lights
+                    icon: mdi:lightbulb-group
+                    icon_off: mdi:lightbulb-group-off
+                    on_state: "on"
+                    template_on: yellow
+                    use_light_color: true
+                    tap_action:
+                      action: toggle
+                  - type: entity
+                    entity: media_player.playroom_tv
+                    icon: mdi:television
+                    icon_off: mdi:television-off
+                    on_state: "on"
+                    template_on: yellow
+                    tap_action:
+                      action: more-info
+                  - type: template
+                    condition: "{{ not is_state('climate.playroom_ac', 'off') }}"
+                    icon: mdi:air-conditioner
+                    template_on: lightblue
                 grid_options:
                   columns: 9
-                  rows: 2
-              - type: tile
-                entity: light.oliver_bedroom_lights
+              - type: custom:room-card-minimalist
+                name: Primary Bedroom
+                icon: mdi:bed-king
+                card_template: indigo
+                background_type: color
+                compact: true
+                use_template_color_for_title: false
+                use_template_color_for_secondary: false
+                secondary: >-
+                  {{ states('sensor.air_quality_meter_temperature', with_unit=True) }} · {{ states('sensor.air_quality_meter_humidity', with_unit=True) }}
+                tap_action:
+                  action: navigate
+                  navigation_path: "#primary-bedroom"
+                hold_action:
+                  action: none
+                entities:
+                  - type: entity
+                    entity: light.primary_bedroom_lamps
+                    icon: mdi:lamp
+                    icon_off: mdi:lamp-outline
+                    on_state: "on"
+                    template_on: yellow
+                    use_light_color: true
+                    tap_action:
+                      action: toggle
+                  - type: entity
+                    entity: fan.primary_bedroom_fan
+                    icon: mdi:ceiling-fan
+                    on_state: "on"
+                    template_on: lightblue
+                    tap_action:
+                      action: toggle
+                  - type: entity
+                    entity: binary_sensor.primary_bedroom_tv_on
+                    icon: mdi:television
+                    icon_off: mdi:television-off
+                    on_state: "on"
+                    template_on: yellow
+                    tap_action:
+                      action: more-info
+                  - type: entity
+                    entity: binary_sensor.primary_bedroom_screek_hs_l12_presence
+                    icon: mdi:motion-sensor
+                    icon_off: mdi:motion-sensor-off
+                    on_state: "on"
+                    template_on: green
+                    tap_action:
+                      action: more-info
+                grid_options:
+                  columns: 9
+              - type: custom:room-card-minimalist
                 name: O Bedroom
-                vertical: true
+                icon: mdi:bed
+                card_template: green
+                background_type: color
+                compact: true
+                use_template_color_for_title: false
+                use_template_color_for_secondary: false
                 tap_action:
-                  action: toggle
+                  action: navigate
+                  navigation_path: "#o-bedroom"
                 hold_action:
-                  action: more-info
-                icon_tap_action:
-                  action: toggle
+                  action: none
+                entities:
+                  - type: entity
+                    entity: light.oliver_bedroom_lights
+                    icon: mdi:lightbulb-group
+                    icon_off: mdi:lightbulb-group-off
+                    on_state: "on"
+                    template_on: yellow
+                    use_light_color: true
+                    tap_action:
+                      action: toggle
                 grid_options:
                   columns: 9
-                  rows: 2
-              - type: tile
-                entity: light.primary_bedroom_lamps
-                name: Bedroom lamps
-                vertical: true
+              - type: custom:room-card-minimalist
+                name: F Bedroom
+                icon: mdi:bed
+                card_template: purple
+                background_type: color
+                compact: true
+                use_template_color_for_title: false
+                use_template_color_for_secondary: false
+                secondary: >-
+                  {{ states('sensor.girl_humidifier_humidity', with_unit=True) }}
                 tap_action:
-                  action: toggle
+                  action: navigate
+                  navigation_path: "#f-bedroom"
                 hold_action:
-                  action: more-info
-                icon_tap_action:
-                  action: toggle
+                  action: none
+                entities: []
                 grid_options:
                   columns: 9
-                  rows: 2
-              - type: tile
-                entity: light.primary_bedroom_fan_light
-                name: Bedroom fan light
-                vertical: true
+              - type: custom:room-card-minimalist
+                name: Sunroom
+                icon: mdi:table-chair
+                card_template: yellow
+                background_type: color
+                compact: true
+                use_template_color_for_title: false
+                use_template_color_for_secondary: false
+                secondary: >-
+                  {{ states('sensor.my_weather_station_inside_temperature', with_unit=True) }} · {{ states('sensor.my_weather_station_humidity_indoor', with_unit=True) }}
                 tap_action:
-                  action: toggle
+                  action: navigate
+                  navigation_path: "#sunroom"
                 hold_action:
-                  action: more-info
-                icon_tap_action:
-                  action: toggle
+                  action: none
+                entities: []
                 grid_options:
                   columns: 9
-                  rows: 2
-              # Explicit list rather than `entity_id: all`, so outdoor and
-              # holiday lights are never switched off by accident. Keep it in
-              # step with the tiles above and sensor.lights_on.
+              - type: custom:room-card-minimalist
+                name: Basement
+                icon: mdi:stairs-down
+                card_template: teal
+                background_type: color
+                compact: true
+                use_template_color_for_title: false
+                use_template_color_for_secondary: false
+                tap_action:
+                  action: navigate
+                  navigation_path: "#basement"
+                hold_action:
+                  action: none
+                entities:
+                  - type: entity
+                    entity: binary_sensor.basement_distiller
+                    icon: mdi:water-boiler
+                    icon_off: mdi:water-boiler-off
+                    on_state: "on"
+                    template_on: lightblue
+                    tap_action:
+                      action: more-info
+                  - type: entity
+                    entity: media_player.basement_streaming_stick
+                    icon: mdi:television-play
+                    on_state: "playing"
+                    template_on: yellow
+                    tap_action:
+                      action: more-info
+                grid_options:
+                  columns: 9
+              - type: custom:room-card-minimalist
+                name: Garage
+                icon: mdi:garage
+                card_template: grey
+                background_type: color
+                compact: true
+                use_template_color_for_title: false
+                use_template_color_for_secondary: false
+                tap_action:
+                  action: navigate
+                  navigation_path: "#garage"
+                hold_action:
+                  action: none
+                entities:
+                  - type: entity
+                    entity: cover.car_garage_door
+                    icon: mdi:garage-open
+                    icon_off: mdi:garage
+                    on_state: "open"
+                    template_on: orange
+                    tap_action:
+                      action: more-info
+                  - type: entity
+                    entity: cover.van_garage_door
+                    icon: mdi:garage-open
+                    icon_off: mdi:garage
+                    on_state: "open"
+                    template_on: orange
+                    tap_action:
+                      action: more-info
+                grid_options:
+                  columns: 9
+              # Explicit list rather than `entity_id: all`, so outdoor and holiday
+              # lights are never switched off by accident. Keep it in step with
+              # sensor.lights_on.
               - type: button
                 name: All lights off
                 icon: mdi:lightbulb-group-off
@@ -311,31 +549,366 @@ data:
                     text: Turn off every light in the house?
                 grid_options:
                   columns: 9
-                  rows: 2
+                  rows: 3
 
-          # --- Outlets -----------------------------------------------------------
-          # Only outlets that are safe to cut from a wall panel. Plugs that feed
-          # an appliance mid-cycle (the washer, the basement sink plug the
-          # distiller runs on) are deliberately left off.
-          #
-          # TODO(owner): add the other smart plugs you want here.
+          # --- Pop-ups -----------------------------------------------------------
+          # Bubble pop-ups render nothing in place; they only need to be on the
+          # view. A room's devices are listed by hand: add a tile here when a
+          # device joins the room.
           - type: grid
             column_span: 3
             cards:
-              - type: heading
-                heading: Outlets
-                heading_style: title
-                icon: mdi:power-socket-us
-              - type: tile
-                entity: switch.office_desk
-                name: Office desk
-                vertical: true
-                tap_action:
-                  action: toggle
-                hold_action:
-                  action: more-info
-                icon_tap_action:
-                  action: toggle
-                grid_options:
-                  columns: 9
-                  rows: 2
+              - type: custom:bubble-card
+                card_type: pop-up
+                hash: "#kitchen"
+                name: Kitchen
+                icon: mdi:stove
+                cards:
+                  - type: grid
+                    columns: 2
+                    square: false
+                    cards:
+                      - type: tile
+                        entity: light.kitchen_lights
+                        name: Lights
+                        tap_action:
+                          action: toggle
+                        hold_action:
+                          action: more-info
+                        icon_tap_action:
+                          action: toggle
+                      - type: tile
+                        entity: binary_sensor.apollo_mtr_1_2fb068_ld2450_presence
+                        name: Presence
+                        tap_action:
+                          action: more-info
+                        hold_action:
+                          action: more-info
+              - type: custom:bubble-card
+                card_type: pop-up
+                hash: "#foyer"
+                name: Foyer
+                icon: mdi:chandelier
+                cards:
+                  - type: grid
+                    columns: 2
+                    square: false
+                    cards:
+                      - type: tile
+                        entity: light.foyer_lights
+                        name: Lights
+                        tap_action:
+                          action: toggle
+                        hold_action:
+                          action: more-info
+                        icon_tap_action:
+                          action: toggle
+              - type: custom:bubble-card
+                card_type: pop-up
+                hash: "#office"
+                name: Office
+                icon: mdi:desk
+                cards:
+                  - type: grid
+                    columns: 2
+                    square: false
+                    cards:
+                      - type: tile
+                        entity: light.office_lights
+                        name: Lights
+                        tap_action:
+                          action: toggle
+                        hold_action:
+                          action: more-info
+                        icon_tap_action:
+                          action: toggle
+                      - type: tile
+                        entity: switch.office_desk
+                        name: Desk outlet
+                        tap_action:
+                          action: toggle
+                        hold_action:
+                          action: more-info
+                        icon_tap_action:
+                          action: toggle
+                      - type: tile
+                        entity: climate.office_fan
+                        name: Dyson fan
+                        tap_action:
+                          action: more-info
+                        hold_action:
+                          action: more-info
+                      - type: tile
+                        entity: sensor.office_humidity
+                        name: Humidity
+                        tap_action:
+                          action: more-info
+                        hold_action:
+                          action: more-info
+                      - type: tile
+                        entity: binary_sensor.office_occupied
+                        name: Occupied
+                        tap_action:
+                          action: more-info
+                        hold_action:
+                          action: more-info
+                      - type: tile
+                        entity: binary_sensor.office_motion
+                        name: Motion
+                        tap_action:
+                          action: more-info
+                        hold_action:
+                          action: more-info
+              - type: custom:bubble-card
+                card_type: pop-up
+                hash: "#playroom"
+                name: Playroom
+                icon: mdi:teddy-bear
+                cards:
+                  - type: grid
+                    columns: 2
+                    square: false
+                    cards:
+                      - type: tile
+                        entity: light.playroom_lights
+                        name: Lights
+                        tap_action:
+                          action: toggle
+                        hold_action:
+                          action: more-info
+                        icon_tap_action:
+                          action: toggle
+                      - type: tile
+                        entity: climate.playroom_ac
+                        name: AC
+                        tap_action:
+                          action: more-info
+                        hold_action:
+                          action: more-info
+                      - type: tile
+                        entity: media_player.playroom_tv
+                        name: TV
+                        tap_action:
+                          action: more-info
+                        hold_action:
+                          action: more-info
+                      - type: tile
+                        entity: media_player.pr_4k_stick
+                        name: Fire TV stick
+                        tap_action:
+                          action: more-info
+                        hold_action:
+                          action: more-info
+              # The TV sleeps as `unavailable`, so media_player.turn_on can't wake it;
+              # Wake TV presses the Wake-on-LAN button instead (same as Home (draft)).
+              # The air quality meter is portable: move its two tiles and the card's
+              # secondary line if it leaves the bedroom.
+              - type: custom:bubble-card
+                card_type: pop-up
+                hash: "#primary-bedroom"
+                name: Primary Bedroom
+                icon: mdi:bed-king
+                cards:
+                  - type: grid
+                    columns: 2
+                    square: false
+                    cards:
+                      - type: tile
+                        entity: light.primary_bedroom_lamps
+                        name: Both lamps
+                        tap_action:
+                          action: toggle
+                        hold_action:
+                          action: more-info
+                        icon_tap_action:
+                          action: toggle
+                      - type: tile
+                        entity: light.primary_bedroom_lamp_emily
+                        name: Emily's lamp
+                        tap_action:
+                          action: toggle
+                        hold_action:
+                          action: more-info
+                        icon_tap_action:
+                          action: toggle
+                      - type: tile
+                        entity: light.primary_bedroom_lamp_josh
+                        name: Josh's lamp
+                        tap_action:
+                          action: toggle
+                        hold_action:
+                          action: more-info
+                        icon_tap_action:
+                          action: toggle
+                      - type: tile
+                        entity: light.primary_bedroom_fan_light
+                        name: Fan light
+                        tap_action:
+                          action: toggle
+                        hold_action:
+                          action: more-info
+                        icon_tap_action:
+                          action: toggle
+                      - type: tile
+                        entity: fan.primary_bedroom_fan
+                        name: Fan
+                        tap_action:
+                          action: toggle
+                        hold_action:
+                          action: more-info
+                        icon_tap_action:
+                          action: toggle
+                      - type: tile
+                        entity: media_player.primary_bedroom_tv
+                        name: TV
+                        tap_action:
+                          action: more-info
+                        hold_action:
+                          action: more-info
+                      - type: tile
+                        entity: button.primary_bedroom_tv_wake
+                        name: Wake TV
+                        icon: mdi:television
+                        tap_action:
+                          action: perform-action
+                          perform_action: button.press
+                          target:
+                            entity_id: button.primary_bedroom_tv_wake
+                        icon_tap_action:
+                          action: perform-action
+                          perform_action: button.press
+                          target:
+                            entity_id: button.primary_bedroom_tv_wake
+                      - type: tile
+                        entity: media_player.primary_bedroom_roku
+                        name: Roku
+                        tap_action:
+                          action: more-info
+                        hold_action:
+                          action: more-info
+                      - type: tile
+                        entity: sensor.air_quality_meter_temperature
+                        name: Temperature
+                        tap_action:
+                          action: more-info
+                        hold_action:
+                          action: more-info
+                      - type: tile
+                        entity: sensor.air_quality_meter_humidity
+                        name: Humidity
+                        tap_action:
+                          action: more-info
+                        hold_action:
+                          action: more-info
+              - type: custom:bubble-card
+                card_type: pop-up
+                hash: "#o-bedroom"
+                name: O Bedroom
+                icon: mdi:bed
+                cards:
+                  - type: grid
+                    columns: 2
+                    square: false
+                    cards:
+                      - type: tile
+                        entity: light.oliver_bedroom_lights
+                        name: Lights
+                        tap_action:
+                          action: toggle
+                        hold_action:
+                          action: more-info
+                        icon_tap_action:
+                          action: toggle
+              - type: custom:bubble-card
+                card_type: pop-up
+                hash: "#f-bedroom"
+                name: F Bedroom
+                icon: mdi:bed
+                cards:
+                  - type: grid
+                    columns: 2
+                    square: false
+                    cards:
+                      - type: tile
+                        entity: sensor.girl_humidifier_humidity
+                        name: Humidity
+                        tap_action:
+                          action: more-info
+                        hold_action:
+                          action: more-info
+              - type: custom:bubble-card
+                card_type: pop-up
+                hash: "#sunroom"
+                name: Sunroom
+                icon: mdi:table-chair
+                cards:
+                  - type: grid
+                    columns: 2
+                    square: false
+                    cards:
+                      - type: tile
+                        entity: sensor.my_weather_station_inside_temperature
+                        name: Temperature
+                        tap_action:
+                          action: more-info
+                        hold_action:
+                          action: more-info
+                      - type: tile
+                        entity: sensor.my_weather_station_humidity_indoor
+                        name: Humidity
+                        tap_action:
+                          action: more-info
+                        hold_action:
+                          action: more-info
+              # Display only: the sink plug the distiller runs on is not offered as a
+              # switch, so it can't be cut mid-cycle from the panel.
+              - type: custom:bubble-card
+                card_type: pop-up
+                hash: "#basement"
+                name: Basement
+                icon: mdi:stairs-down
+                cards:
+                  - type: grid
+                    columns: 2
+                    square: false
+                    cards:
+                      - type: tile
+                        entity: binary_sensor.basement_distiller
+                        name: Distiller
+                        tap_action:
+                          action: more-info
+                        hold_action:
+                          action: more-info
+                      - type: tile
+                        entity: media_player.basement_streaming_stick
+                        name: Streaming stick
+                        tap_action:
+                          action: more-info
+                        hold_action:
+                          action: more-info
+              # Doors open the more-info dialog rather than toggling, so a stray tap on
+              # the wall panel can't open the garage.
+              - type: custom:bubble-card
+                card_type: pop-up
+                hash: "#garage"
+                name: Garage
+                icon: mdi:garage
+                cards:
+                  - type: grid
+                    columns: 2
+                    square: false
+                    cards:
+                      - type: tile
+                        entity: cover.car_garage_door
+                        name: Car door
+                        tap_action:
+                          action: more-info
+                        hold_action:
+                          action: more-info
+                      - type: tile
+                        entity: cover.van_garage_door
+                        name: Van door
+                        tap_action:
+                          action: more-info
+                        hold_action:
+                          action: more-info
