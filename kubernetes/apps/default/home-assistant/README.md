@@ -121,10 +121,26 @@ it exposes the screen, brightness, battery and charging state to HA.
      client ID and secret, sign in, and accept the "app not verified" warning (it is your own
      client). Then in the entry's **Configure**, choose **Read-only access**: the panel only
      reads.
-   - Each calendar under *My Calendars* becomes `calendar.<name>`. Calendars someone else owns
-     and only shares with you may not appear; the docs only promise *My Calendars*. Put the
-     family ones in the dashboard's calendar card (replace `calendar.family`), or rename one
-     entity to `calendar.family`.
+   - Every calendar in that account's Google Calendar list becomes `calendar.<name>`,
+     including ones others share with it. List the ones to show in the dashboard's calendar
+     card, replacing `calendar.family`.
+
+   **Several calendars.** The card takes a list, one entity per line, and colours each
+   calendar: Google's own colour where the integration gets one, otherwise one by position.
+   To change one, open the calendar entity's settings and set **Calendar color**. For a
+   calendar the account doesn't have, the simplest-first options are:
+   - **Share it with the account.** From the owner's Google Calendar settings, share it with
+     "See all event details". It joins the account's list and gets an entity on the next
+     reload. "See only free/busy" shows up too, but only as busy blocks.
+   - **A second Google account.** Add the Google Calendar integration again and sign in as
+     that account; each account is its own entry (keyed by its primary calendar), and the
+     same OAuth client works for both while the app is published.
+   - **Remote Calendar** (core, read-only) for anything with an iCal address, such as a
+     Google calendar's *Secret address in iCal format* or a school or team feed. It refreshes
+     only **every 24 hours** by default; for a wall panel, turn off polling in the entry's
+     System options and refresh it from an automation with `homeassistant.update_entity`.
+     The secret address is a credential: it stays in the UI config entry, never in Git.
+
 2. **Kiosk user.** Settings > People > add a person with login, **not** an administrator, and
    "Can only log in from the local network" on. The tablet signs in as this user, which is why
    the dashboard is not `require_admin`.

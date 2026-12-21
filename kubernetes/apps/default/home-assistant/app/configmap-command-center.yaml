@@ -102,6 +102,9 @@ data:
           # listWeek is the next 7 days as a list, which reads at a glance from
           # across a room; the card's own buttons switch to month or day.
           #
+          # One line per calendar. Each gets its own colour: Google's, or the
+          # entity's "Calendar color" setting, or one picked by position.
+          #
           # TODO(owner): placeholder until the Google Calendar integration (a UI
           # config entry, see the README) is connected. It creates one
           # calendar.<name> per calendar; list the family ones here.
