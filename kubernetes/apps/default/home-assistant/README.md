@@ -124,9 +124,10 @@ it exposes the screen, brightness, battery and charging state to HA.
      client). Then in the entry's **Configure**, choose **Read-only access**: the panel only
      reads.
    - Every calendar in that account's Google Calendar list becomes `calendar.<name>`,
-     including ones others share with it. In `configmap-command-center.yaml`, replace the
-     Calendar view's placeholder card with the commented calendar card, listing these
-     entities.
+     including ones others share with it. Rename each one to show on the panel to
+     `calendar.panel_1`, `calendar.panel_2`, and so on (entity settings > Entity ID), so the
+     calendars' names stay out of Git; the display names stay as they are. The Command
+     Center's calendar card lists `panel_1` to `panel_7`; add or remove lines to match.
 
    **Several calendars.** The card takes a list, one entity per line, and colours each
    calendar: Google's own colour where the integration gets one, otherwise one by position.

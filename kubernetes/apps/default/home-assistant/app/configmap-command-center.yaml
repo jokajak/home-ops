@@ -147,26 +147,26 @@ data:
           - type: grid
             column_span: 3
             cards:
-              # TODO(owner): placeholder until the Google Calendar integration
-              # (a UI config entry, see the README) is connected. Then replace
-              # this markdown card with the calendar card below, listing every
-              # calendar.<name> to show (the card needs at least one). Each
-              # calendar gets Google's colour, or the entity's "Calendar color"
-              # setting. No legend: the calendar card has none, by choice.
-              #
-              #   - type: calendar
-              #     initial_view: dayGridMonth
-              #     entities:
-              #       - calendar.<name>
-              #     grid_options:
-              #       columns: full
-              #       rows: 9   # fills the tablet below the header
-              - type: markdown
-                content: >-
-                  The family calendars appear here once Google Calendar is
-                  connected in Home Assistant.
+              # Family calendars, one month at a time. Entity ids are generic
+              # (calendar.panel_N, renamed in HA; see
+              # docs/home-assistant-entity-naming.md) so the calendars' names
+              # never land in Git. Each calendar gets Google's colour, or the
+              # entity's "Calendar color" setting. No legend: the card has
+              # none, by choice. To add a calendar, rename it to the next
+              # panel_N in HA and add a line here.
+              - type: calendar
+                initial_view: dayGridMonth
+                entities:
+                  - calendar.panel_1
+                  - calendar.panel_2
+                  - calendar.panel_3
+                  - calendar.panel_4
+                  - calendar.panel_5
+                  - calendar.panel_6
+                  - calendar.panel_7
                 grid_options:
                   columns: full
+                  rows: 9   # fills the tablet below the header
 
       # === House ==============================================================
       # Tiles for now; a floor-plan view with a floor switcher is the longer-
