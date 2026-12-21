@@ -95,17 +95,21 @@ Where that doesn't match the model yet:
 
 A Fire HD 10 in landscape runs [Fully Kiosk Browser](https://www.fully-kiosk.com) pointed at
 the **Command Center** dashboard. It has two views, switched with HA's tabs: **Calendar**
-(`/command-center/home`, the start page) shows the family calendars as a month, and **House**
-(`/command-center/house`) has one card per room and All lights off. Both share the time, date
-and a badge row (weather, lights on, washer, distiller).
+(`/command-center/home`, the start page) shows the family calendars as a rolling two weeks
+(this week from Sunday, and next), and **House** (`/command-center/house`) has one card per
+room and All lights off. Both share the time, date and a badge row (weather, lights on,
+washer, distiller).
 
 The House view's room cards are [room-card-minimalist](https://github.com/unbekannt3/room-card-minimalist):
 temperature and humidity where the room has a sensor, plus up to four indicators (lights and
 outlets toggle, the rest open more-info). Tapping a room opens a
 [Bubble Card](https://github.com/Clooos/Bubble-Card) pop-up with every device in it. Both are
-HACS cards and must be installed; the Calendar view uses core cards only, so a broken HACS
-card can't blank the calendar. Each pop-up lists its devices by hand: add a tile when a device
+HACS cards and must be installed. Each pop-up lists its devices by hand: add a tile when a device
 joins a room.
+
+The Calendar view is [week-planner-card](https://github.com/FamousWolf/week-planner-card), also
+from HACS: the core calendar card's month view always shows the whole month, so by late month
+most of the screen is past weeks.
 
 Fully rather than the HA Companion app: Fire OS has no Google Play, the Appstore's HA build
 is the minimal flavour and lags releases, and Fully's **Plus** licence (one-time, per device)
@@ -134,13 +138,12 @@ it exposes the screen, brightness, battery and charging state to HA.
      including ones others share with it. Rename each one to show on the panel to
      `calendar.panel_1`, `calendar.panel_2`, and so on (entity settings > Entity ID), so the
      calendars' names stay out of Git; the display names stay as they are. The Command
-     Center's calendar card lists `panel_1` to `panel_7`; add or remove lines to match.
+     Center's calendar card lists `panel_1` to `panel_7`; add or remove entries to match.
 
-   **Several calendars.** The card takes a list, one entity per line, and colours each
-   calendar: Google's own colour where the integration gets one, otherwise one by position.
-   The card shows no legend, and the panel deliberately doesn't add one.
-   To change one, open the calendar entity's settings and set **Calendar color**. For a
-   calendar the account doesn't have, the simplest-first options are:
+   **Several calendars.** The card takes a list, one entity per entry, each with a colour set
+   in the dashboard YAML (a theme colour such as `var(--blue-color)`); it doesn't read
+   Google's colours. The card shows no legend, and the panel deliberately doesn't add one.
+   For a calendar the account doesn't have, the simplest-first options are:
    - **Share it with the account.** From the owner's Google Calendar settings, share it with
      "See all event details". It joins the account's list and gets an entity on the next
      reload. "See only free/busy" shows up too, but only as busy blocks.
