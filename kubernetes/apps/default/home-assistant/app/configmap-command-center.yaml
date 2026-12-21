@@ -76,7 +76,10 @@ data:
         type: sections
         max_columns: 3
         header: &panel_header
-          layout: start
+          # "responsive" puts the clock and the badges side by side on screens
+          # 768px wide or more (the Fire HD 10 in landscape); "start" always
+          # stacks them in two rows. Narrower screens still stack.
+          layout: responsive
           badges_position: bottom
           badges_wrap: scroll
           # Time and date. A template using now() re-renders every minute.
