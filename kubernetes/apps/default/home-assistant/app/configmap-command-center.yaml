@@ -17,8 +17,8 @@ data:
   # family calendars at a glance plus light and outlet control. Not admin-only,
   # because the tablet signs in as a dedicated non-admin user (see the README).
   #
-  # Core cards only (calendar, clock, weather-forecast, tile, button), so the
-  # panel keeps working if a HACS card breaks after an update.
+  # Core cards only (calendar, markdown, tile, button), so the panel keeps
+  # working if a HACS card breaks after an update.
   # ---------------------------------------------------------------------------
   command_center.yaml: |
     lovelace:
@@ -56,24 +56,49 @@ data:
   # Mounted at /config/dashboards/command-center.yaml.
   #
   # Sized for a Fire HD 10 in landscape: 1920x1200 at a device pixel ratio of
-  # 1.5 is a 1280x800 CSS viewport, which fits three section columns. Row 1 is
-  # the calendar (two columns) beside the clock, weather and an all-lights-off
-  # button; row 2 is lights (two columns) beside outlets.
+  # 1.5 is a 1280x800 CSS viewport. Two views, switched with HA's own tabs:
+  #   - Calendar (path "home", the tablet's start page): the month at a glance.
+  #   - House (path "house"): light tiles, All lights off, outlets.
+  # Both share one header (time and date) and one badge row (weather, lights
+  # on, washer, distiller), written once with YAML anchors.
+  #
+  # Each section spans all three columns, so its grid is 36 columns wide and
+  # columns: 9 gives four tiles per row.
   #
   # Tiles: tap toggles, hold opens the more-info dialog (brightness, colour).
   # ---------------------------------------------------------------------------
   dashboard.yaml: |
     views:
-      - title: Command Center
+      # === Calendar ===========================================================
+      - title: Calendar
         path: home
-        icon: mdi:tablet-dashboard
+        icon: mdi:calendar-month
         type: sections
         max_columns: 3
-        header:
-          layout: center
-          badges_position: top
+        header: &panel_header
+          layout: start
+          badges_position: bottom
           badges_wrap: scroll
-        badges:
+          # Time and date. A template using now() re-renders every minute.
+          card:
+            type: markdown
+            text_only: true
+            content: >-
+              # {{ now().strftime('%-I:%M %p') }}
+
+              {{ now().strftime('%A, %B %-d') }}
+        badges: &panel_badges
+          # Weather: condition and temperature, tap for the forecast.
+          - type: entity
+            entity: weather.forecast_home
+            show_name: false
+            show_state: true
+            show_icon: true
+            state_content:
+              - state
+              - temperature
+            tap_action:
+              action: more-info
           # Lights on: how many indoor lights are on (sensor.lights_on above),
           # shown only while any are. Tap opens the count's history.
           - type: entity
@@ -119,45 +144,145 @@ data:
                 entity: binary_sensor.basement_distiller
                 state: "on"
         sections:
-          # --- Calendar ------------------------------------------------------------
-          # TODO(owner): the calendar section is left out until the Google Calendar
-          # integration (a UI config entry, see the README) is connected and the
-          # calendar.<name> entities are known. To add it back, put this section
-          # here with those entities (the calendar card needs at least one):
-          #
-          #   - type: grid
-          #     column_span: 2
-          #     cards:
-          #       - type: heading
-          #         heading: Family calendar
-          #         heading_style: title
-          #         icon: mdi:calendar-month
-          #       - type: calendar
-          #         initial_view: listWeek   # next 7 days as a list
-          #         entities:                # one line per calendar; colour comes
-          #           - calendar.<name>      # from Google or "Calendar color"
-          #         grid_options:
-          #           columns: full
-
-          # --- Now -----------------------------------------------------------------
           - type: grid
+            column_span: 3
             cards:
-              - type: clock
-                clock_size: large
-                time_format: "12"
-                date_format: full
+              # TODO(owner): placeholder until the Google Calendar integration
+              # (a UI config entry, see the README) is connected. Then replace
+              # this markdown card with the calendar card below, listing every
+              # calendar.<name> to show (the card needs at least one). Each
+              # calendar gets Google's colour, or the entity's "Calendar color"
+              # setting. No legend: the calendar card has none, by choice.
+              #
+              #   - type: calendar
+              #     initial_view: dayGridMonth
+              #     entities:
+              #       - calendar.<name>
+              #     grid_options:
+              #       columns: full
+              #       rows: 9   # fills the tablet below the header
+              - type: markdown
+                content: >-
+                  The family calendars appear here once Google Calendar is
+                  connected in Home Assistant.
                 grid_options:
                   columns: full
-              - type: weather-forecast
-                entity: weather.forecast_home
-                forecast_type: daily
-                show_current: true
-                show_forecast: true
+
+      # === House ==============================================================
+      # Tiles for now; a floor-plan view with a floor switcher is the longer-
+      # term idea (one picture-elements card per floor).
+      - title: House
+        path: house
+        icon: mdi:home-lightbulb
+        type: sections
+        max_columns: 3
+        header: *panel_header
+        badges: *panel_badges
+        sections:
+          # --- Lights ------------------------------------------------------------
+          # Entity ids follow docs/home-assistant-entity-naming.md, the same ones
+          # Home (draft) uses.
+          - type: grid
+            column_span: 3
+            cards:
+              - type: heading
+                heading: Lights
+                heading_style: title
+                icon: mdi:lightbulb-group
+              - type: tile
+                entity: light.kitchen_lights
+                name: Kitchen
+                vertical: true
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: more-info
+                icon_tap_action:
+                  action: toggle
                 grid_options:
-                  columns: full
+                  columns: 9
+                  rows: 2
+              - type: tile
+                entity: light.foyer_lights
+                name: Foyer
+                vertical: true
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: more-info
+                icon_tap_action:
+                  action: toggle
+                grid_options:
+                  columns: 9
+                  rows: 2
+              - type: tile
+                entity: light.office_lights
+                name: Office
+                vertical: true
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: more-info
+                icon_tap_action:
+                  action: toggle
+                grid_options:
+                  columns: 9
+                  rows: 2
+              - type: tile
+                entity: light.playroom_lights
+                name: Playroom
+                vertical: true
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: more-info
+                icon_tap_action:
+                  action: toggle
+                grid_options:
+                  columns: 9
+                  rows: 2
+              - type: tile
+                entity: light.oliver_bedroom_lights
+                name: O Bedroom
+                vertical: true
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: more-info
+                icon_tap_action:
+                  action: toggle
+                grid_options:
+                  columns: 9
+                  rows: 2
+              - type: tile
+                entity: light.primary_bedroom_lamps
+                name: Bedroom lamps
+                vertical: true
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: more-info
+                icon_tap_action:
+                  action: toggle
+                grid_options:
+                  columns: 9
+                  rows: 2
+              - type: tile
+                entity: light.primary_bedroom_fan_light
+                name: Bedroom fan light
+                vertical: true
+                tap_action:
+                  action: toggle
+                hold_action:
+                  action: more-info
+                icon_tap_action:
+                  action: toggle
+                grid_options:
+                  columns: 9
+                  rows: 2
               # Explicit list rather than `entity_id: all`, so outdoor and
-              # holiday lights are never switched off by accident. Add new
-              # indoor rooms here when they get a tile below.
+              # holiday lights are never switched off by accident. Keep it in
+              # step with the tiles above and sensor.lights_on.
               - type: button
                 name: All lights off
                 icon: mdi:lightbulb-group-off
@@ -177,112 +302,17 @@ data:
                   confirmation:
                     text: Turn off every light in the house?
                 grid_options:
-                  columns: full
+                  columns: 9
                   rows: 2
 
-          # --- Lights --------------------------------------------------------------
-          # Entity ids follow docs/home-assistant-entity-naming.md, the same ones
-          # Home (draft) uses. A two-column section has a 24-column grid, so
-          # columns: 8 gives three tiles per row.
-          - type: grid
-            column_span: 2
-            cards:
-              - type: heading
-                heading: Lights
-                heading_style: title
-                icon: mdi:lightbulb-group
-              - type: tile
-                entity: light.kitchen_lights
-                name: Kitchen
-                tap_action:
-                  action: toggle
-                hold_action:
-                  action: more-info
-                icon_tap_action:
-                  action: toggle
-                grid_options:
-                  columns: 8
-                  rows: 1
-              - type: tile
-                entity: light.foyer_lights
-                name: Foyer
-                tap_action:
-                  action: toggle
-                hold_action:
-                  action: more-info
-                icon_tap_action:
-                  action: toggle
-                grid_options:
-                  columns: 8
-                  rows: 1
-              - type: tile
-                entity: light.office_lights
-                name: Office
-                tap_action:
-                  action: toggle
-                hold_action:
-                  action: more-info
-                icon_tap_action:
-                  action: toggle
-                grid_options:
-                  columns: 8
-                  rows: 1
-              - type: tile
-                entity: light.playroom_lights
-                name: Playroom
-                tap_action:
-                  action: toggle
-                hold_action:
-                  action: more-info
-                icon_tap_action:
-                  action: toggle
-                grid_options:
-                  columns: 8
-                  rows: 1
-              - type: tile
-                entity: light.oliver_bedroom_lights
-                name: O Bedroom
-                tap_action:
-                  action: toggle
-                hold_action:
-                  action: more-info
-                icon_tap_action:
-                  action: toggle
-                grid_options:
-                  columns: 8
-                  rows: 1
-              - type: tile
-                entity: light.primary_bedroom_lamps
-                name: Bedroom lamps
-                tap_action:
-                  action: toggle
-                hold_action:
-                  action: more-info
-                icon_tap_action:
-                  action: toggle
-                grid_options:
-                  columns: 8
-                  rows: 1
-              - type: tile
-                entity: light.primary_bedroom_fan_light
-                name: Bedroom fan light
-                tap_action:
-                  action: toggle
-                hold_action:
-                  action: more-info
-                icon_tap_action:
-                  action: toggle
-                grid_options:
-                  columns: 8
-                  rows: 1
-
-          # --- Outlets -------------------------------------------------------------
+          # --- Outlets -----------------------------------------------------------
           # Only outlets that are safe to cut from a wall panel. Plugs that feed
           # an appliance mid-cycle (the washer, the basement sink plug the
           # distiller runs on) are deliberately left off.
           #
           # TODO(owner): add the other smart plugs you want here.
           - type: grid
+            column_span: 3
             cards:
               - type: heading
                 heading: Outlets
@@ -291,6 +321,7 @@ data:
               - type: tile
                 entity: switch.office_desk
                 name: Office desk
+                vertical: true
                 tap_action:
                   action: toggle
                 hold_action:
@@ -298,5 +329,5 @@ data:
                 icon_tap_action:
                   action: toggle
                 grid_options:
-                  columns: full
-                  rows: 1
+                  columns: 9
+                  rows: 2

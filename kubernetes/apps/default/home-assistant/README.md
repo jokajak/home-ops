@@ -94,9 +94,11 @@ Where that doesn't match the model yet:
 ## Command Center wall panel (Fire HD 10)
 
 A Fire HD 10 in landscape runs [Fully Kiosk Browser](https://www.fully-kiosk.com) pointed at
-the **Command Center** dashboard (`/command-center/home`): the family calendars for the next
-7 days, clock and weather, and light and outlet tiles. Core cards only, so a broken HACS card
-can't blank the panel.
+the **Command Center** dashboard. It has two views, switched with HA's tabs: **Calendar**
+(`/command-center/home`, the start page) shows the family calendars as a month, and **House**
+(`/command-center/house`) has the light and outlet tiles and All lights off. Both share the
+time, date and a badge row (weather, lights on, washer, distiller). Core cards only, so a
+broken HACS card can't blank the panel.
 
 Fully rather than the HA Companion app: Fire OS has no Google Play, the Appstore's HA build
 is the minimal flavour and lags releases, and Fully's **Plus** licence (one-time, per device)
@@ -122,12 +124,13 @@ it exposes the screen, brightness, battery and charging state to HA.
      client). Then in the entry's **Configure**, choose **Read-only access**: the panel only
      reads.
    - Every calendar in that account's Google Calendar list becomes `calendar.<name>`,
-     including ones others share with it. List the ones to show in the dashboard's calendar
-     card: add the calendar section back from the commented block in
-     `configmap-command-center.yaml`, with these entities.
+     including ones others share with it. In `configmap-command-center.yaml`, replace the
+     Calendar view's placeholder card with the commented calendar card, listing these
+     entities.
 
    **Several calendars.** The card takes a list, one entity per line, and colours each
    calendar: Google's own colour where the integration gets one, otherwise one by position.
+   The card shows no legend, and the panel deliberately doesn't add one.
    To change one, open the calendar entity's settings and set **Calendar color**. For a
    calendar the account doesn't have, the simplest-first options are:
    - **Share it with the account.** From the owner's Google Calendar settings, share it with
