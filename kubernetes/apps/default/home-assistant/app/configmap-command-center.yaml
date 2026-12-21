@@ -120,28 +120,24 @@ data:
                 state: "on"
         sections:
           # --- Calendar ------------------------------------------------------------
-          # listWeek is the next 7 days as a list, which reads at a glance from
-          # across a room; the card's own buttons switch to month or day.
+          # TODO(owner): the calendar section is left out until the Google Calendar
+          # integration (a UI config entry, see the README) is connected and the
+          # calendar.<name> entities are known. To add it back, put this section
+          # here with those entities (the calendar card needs at least one):
           #
-          # One line per calendar. Each gets its own colour: Google's, or the
-          # entity's "Calendar color" setting, or one picked by position.
-          #
-          # TODO(owner): placeholder until the Google Calendar integration (a UI
-          # config entry, see the README) is connected. It creates one
-          # calendar.<name> per calendar; list the family ones here.
-          - type: grid
-            column_span: 2
-            cards:
-              - type: heading
-                heading: Family calendar
-                heading_style: title
-                icon: mdi:calendar-month
-              - type: calendar
-                initial_view: listWeek
-                entities:
-                  - calendar.family
-                grid_options:
-                  columns: full
+          #   - type: grid
+          #     column_span: 2
+          #     cards:
+          #       - type: heading
+          #         heading: Family calendar
+          #         heading_style: title
+          #         icon: mdi:calendar-month
+          #       - type: calendar
+          #         initial_view: listWeek   # next 7 days as a list
+          #         entities:                # one line per calendar; colour comes
+          #           - calendar.<name>      # from Google or "Calendar color"
+          #         grid_options:
+          #           columns: full
 
           # --- Now -----------------------------------------------------------------
           - type: grid
