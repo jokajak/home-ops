@@ -164,9 +164,14 @@ data:
                   - calendar.panel_5
                   - calendar.panel_6
                   - calendar.panel_7
+                # The card has no events-per-day setting: it fits as many as
+                # each day's box has room for. 13 rows (about 830px) fits about
+                # three a day before "+N more"; the last week sits a short
+                # scroll below the tablet's first screen. 9 rows fit the
+                # screen with about two a day.
                 grid_options:
                   columns: full
-                  rows: 9   # fills the tablet below the header
+                  rows: 13
 
       # === House ==============================================================
       # Tiles for now; a floor-plan view with a floor switcher is the longer-
