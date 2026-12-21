@@ -31,6 +31,27 @@ data:
           show_in_sidebar: true
           require_admin: false
 
+    # Model entity for the panel's "lights on" badge: how many of the house's
+    # indoor lights are on. Keep this list in step with the dashboard's light
+    # tiles and its "All lights off" button.
+    template:
+      - sensor:
+          - name: Lights on
+            unique_id: command_center_lights_on
+            icon: mdi:lightbulb-group
+            unit_of_measurement: lights
+            state_class: measurement
+            state: >-
+              {{ [
+                   'light.kitchen_lights',
+                   'light.foyer_lights',
+                   'light.office_lights',
+                   'light.playroom_lights',
+                   'light.oliver_bedroom_lights',
+                   'light.primary_bedroom_lamps',
+                   'light.primary_bedroom_fan_light'
+                 ] | select('is_state', 'on') | list | count }}
+
   # ---------------------------------------------------------------------------
   # Mounted at /config/dashboards/command-center.yaml.
   #
@@ -53,21 +74,21 @@ data:
           badges_position: top
           badges_wrap: scroll
         badges:
+          # Lights on: how many indoor lights are on (sensor.lights_on above),
+          # shown only while any are. Tap opens the count's history.
           - type: entity
-            entity: person.josh
+            entity: sensor.lights_on
+            name: Lights on
             show_name: true
             show_state: true
             show_icon: true
-          - type: entity
-            entity: person.emily
-            show_name: true
-            show_state: true
-            show_icon: true
-          - type: entity
-            entity: person.oliver
-            show_name: true
-            show_state: true
-            show_icon: true
+            color: amber
+            visibility:
+              - condition: numeric_state
+                entity: sensor.lights_on
+                above: 0
+            tap_action:
+              action: more-info
           # Same washer badge as Home (draft): shown while it runs and for
           # 30 min after (laundry.yaml); tap clears "Done".
           - type: entity

@@ -76,7 +76,7 @@ Packages are split by feature, one ConfigMap each, mounted at `/config/packages/
 | `pihole` | [`configmap-pihole.yaml`](./app/configmap-pihole.yaml) | Pause timer and length helper; pause script and automations | Model, behavior |
 | `home_dashboard` | [`configmap-home-dashboard.yaml`](./app/configmap-home-dashboard.yaml) | Home (draft) dashboard; two TV template sensors | View, model |
 | `air_quality` | [`configmap-air-quality.yaml`](./app/configmap-air-quality.yaml) | Air Quality dashboard | View |
-| `command_center` | [`configmap-command-center.yaml`](./app/configmap-command-center.yaml) | Command Center wall-panel dashboard | View |
+| `command_center` | [`configmap-command-center.yaml`](./app/configmap-command-center.yaml) | Command Center wall-panel dashboard; lights-on count sensor | View, model |
 
 In the UI: every integration's config entry, the main **Home** dashboard (including the
 Pi-hole badges), and any automations, scripts and helpers created there.
