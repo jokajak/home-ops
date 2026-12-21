@@ -76,6 +76,7 @@ Packages are split by feature, one ConfigMap each, mounted at `/config/packages/
 | `pihole` | [`configmap-pihole.yaml`](./app/configmap-pihole.yaml) | Pause timer and length helper; pause script and automations | Model, behavior |
 | `home_dashboard` | [`configmap-home-dashboard.yaml`](./app/configmap-home-dashboard.yaml) | Home (draft) dashboard; two TV template sensors | View, model |
 | `air_quality` | [`configmap-air-quality.yaml`](./app/configmap-air-quality.yaml) | Air Quality dashboard | View |
+| `command_center` | [`configmap-command-center.yaml`](./app/configmap-command-center.yaml) | Command Center wall-panel dashboard; lights-on count sensor | View, model |
 
 In the UI: every integration's config entry, the main **Home** dashboard (including the
 Pi-hole badges), and any automations, scripts and helpers created there.
@@ -89,6 +90,79 @@ Where that doesn't match the model yet:
   (lights, climate, media players, covers, cameras), relying on the naming convention for
   stable ids. Air Quality reads the pollen scrape sensors directly.
 - **No guardrails** from the list above exist yet.
+
+## Command Center wall panel (Fire HD 10)
+
+A Fire HD 10 in landscape runs [Fully Kiosk Browser](https://www.fully-kiosk.com) pointed at
+the **Command Center** dashboard. It has two views, switched with HA's tabs: **Calendar**
+(`/command-center/home`, the start page) shows the family calendars as a month, and **House**
+(`/command-center/house`) has the light and outlet tiles and All lights off. Both share the
+time, date and a badge row (weather, lights on, washer, distiller). Core cards only, so a
+broken HACS card can't blank the panel.
+
+Fully rather than the HA Companion app: Fire OS has no Google Play, the Appstore's HA build
+is the minimal flavour and lags releases, and Fully's **Plus** licence (one-time, per device)
+adds motion wake, the screensaver, and Remote Admin. Remote Admin is what the core
+[Fully Kiosk integration](https://www.home-assistant.io/integrations/fully_kiosk/) talks to;
+it exposes the screen, brightness, battery and charging state to HA.
+
+### Owner steps (one-off)
+
+1. **Calendars (Google Calendar).** The integration and its OAuth client are UI-owned; nothing
+   in Git sets them up. Steps follow the
+   [integration docs](https://www.home-assistant.io/integrations/google/):
+   - In the Google Cloud console, create a project and enable the **Google Calendar API**.
+   - Google Auth Platform > **Get started**: audience **External**. Under **Branding**, use
+     `https://home-assistant.io` for the three app-domain links and `home-assistant.io` as the
+     authorized domain. Under **Audience**, **Publish app**; left in Testing, the token
+     expires every 7 days.
+   - **Clients > Create client**: type **Web application**, authorized redirect URI
+     `https://my.home-assistant.io/redirect/oauth` (literal, not a placeholder). Note the
+     client ID and secret; Google shows the secret once.
+   - In HA: Settings > Devices & services > Add integration > **Google Calendar**, paste the
+     client ID and secret, sign in, and accept the "app not verified" warning (it is your own
+     client). Then in the entry's **Configure**, choose **Read-only access**: the panel only
+     reads.
+   - Every calendar in that account's Google Calendar list becomes `calendar.<name>`,
+     including ones others share with it. Rename each one to show on the panel to
+     `calendar.panel_1`, `calendar.panel_2`, and so on (entity settings > Entity ID), so the
+     calendars' names stay out of Git; the display names stay as they are. The Command
+     Center's calendar card lists `panel_1` to `panel_7`; add or remove lines to match.
+
+   **Several calendars.** The card takes a list, one entity per line, and colours each
+   calendar: Google's own colour where the integration gets one, otherwise one by position.
+   The card shows no legend, and the panel deliberately doesn't add one.
+   To change one, open the calendar entity's settings and set **Calendar color**. For a
+   calendar the account doesn't have, the simplest-first options are:
+   - **Share it with the account.** From the owner's Google Calendar settings, share it with
+     "See all event details". It joins the account's list and gets an entity on the next
+     reload. "See only free/busy" shows up too, but only as busy blocks.
+   - **A second Google account.** Add the Google Calendar integration again and sign in as
+     that account; each account is its own entry (keyed by its primary calendar), and the
+     same OAuth client works for both while the app is published.
+   - **Remote Calendar** (core, read-only) for anything with an iCal address, such as a
+     Google calendar's *Secret address in iCal format* or a school or team feed. It refreshes
+     only **every 24 hours** by default; for a wall panel, turn off polling in the entry's
+     System options and refresh it from an automation with `homeassistant.update_entity`.
+     The secret address is a credential: it stays in the UI config entry, never in Git.
+
+2. **Kiosk user.** Settings > People > add a person with login, **not** an administrator, and
+   "Can only log in from the local network" on. The tablet signs in as this user, which is why
+   the dashboard is not `require_admin`.
+3. **Tablet.** Enable Developer Options and *Apps from Unknown Sources* for Silk, download the
+   Fully APK from fully-kiosk.com, and install it. Start URL
+   `https://home.${SECRET_DOMAIN}/command-center/home`, Start on boot on. Fire OS won't let
+   Fully replace the launcher, so rely on Start on boot rather than Kiosk Mode's home lock.
+4. **Keep it awake and connected.** Fire Settings > Battery: turn off Automatic Low Power
+   Mode, Automatic Smart Suspend and Scheduled Smart Suspend; these drop Wi-Fi and are the
+   usual cause of a frozen panel. In Fully, turn on Web Auto Reload > Auto Reload on Network
+   Reconnect.
+5. **Plus licence and integration.** Buy Plus, enable Remote Administration with a password,
+   then add the **Fully Kiosk Browser** integration in HA with the tablet's address and that
+   password.
+6. **Battery.** A Fire tablet left on the charger permanently can swell. Put the charger on a
+   smart plug and have HA keep the battery roughly between 30 and 80 % using the integration's
+   battery sensor (a UI automation until it settles; it is behaviour, not model).
 
 ## Assist on the local lane (`local-qwen`)
 

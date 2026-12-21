@@ -12,6 +12,7 @@ resources:
   - ./configmap-laundry.yaml
   - ./configmap-distiller.yaml
   - ./configmap-home-dashboard.yaml
+  - ./configmap-command-center.yaml
   - ./configmap-influxdb.sops.yaml
   - ./externalsecret.yaml
   - ./database

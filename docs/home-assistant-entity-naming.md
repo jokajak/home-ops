@@ -72,6 +72,14 @@ same way.
 | `climate.fan_office` | `climate.office_fan` |
 | `sensor.fan_office_temperature` | `sensor.office_fan_temperature` (and its other `fan_office_*` siblings) |
 
+### Calendars (Command Center)
+
+Exception to the convention: Google calendar entities are renamed to generic ids,
+`calendar.panel_1`, `calendar.panel_2`, and so on, so the calendars' names stay out of Git.
+The display names in HA stay the real ones. Which calendar is which number lives only in
+HA; don't record the mapping here. A new calendar takes the next free number and a line in
+the Command Center's calendar card.
+
 ## Rename checklist
 
 Renames are done in the HA UI (entity settings → Entity ID). They are a one-off owner step,
