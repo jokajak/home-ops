@@ -123,7 +123,8 @@ it exposes the screen, brightness, battery and charging state to HA.
      reads.
    - Every calendar in that account's Google Calendar list becomes `calendar.<name>`,
      including ones others share with it. List the ones to show in the dashboard's calendar
-     card, replacing `calendar.family`.
+     card: add the calendar section back from the commented block in
+     `configmap-command-center.yaml`, with these entities.
 
    **Several calendars.** The card takes a list, one entity per line, and colours each
    calendar: Google's own colour where the integration gets one, otherwise one by position.
