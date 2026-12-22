@@ -1,0 +1,141 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app radarr
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 3.7.3
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  # Not routed through the VPN on purpose: Radarr only talks to metadata
+  # APIs, indexers and qBittorrent's Web UI. Peer traffic stays in qBittorrent's
+  # pod. Settings that live in the UI (download client, root folders, API key)
+  # are owner steps: see docs/plans/2026-12-22-sonarr-radarr.md.
+  values:
+    controllers:
+      radarr:
+        # One writer for the SQLite config.
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: ghcr.io/home-operations/radarr
+              tag: 7.1.1.11035
+            env:
+              TZ: "${TIMEZONE:=US}"
+              RADARR__APP__INSTANCENAME: Radarr
+              RADARR__SERVER__PORT: &port 7878
+              # Forms login is always required. Behind the ingress every
+              # request comes from a cluster address, so "disabled for local
+              # addresses" would mean no login at all.
+              RADARR__AUTH__METHOD: Forms
+              RADARR__AUTH__REQUIRED: Enabled
+              RADARR__LOG__DBENABLED: "False"
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /ping
+                    port: *port
+                  initialDelaySeconds: 0
+                  periodSeconds: 10
+                  timeoutSeconds: 1
+                  failureThreshold: 3
+              readiness: *probes
+            resources:
+              requests:
+                cpu: 20m
+                memory: 256Mi
+              limits:
+                memory: 2Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+
+    defaultPodOptions:
+      securityContext:
+        # Same identity MeTube writes into the media share with.
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 100
+        fsGroup: 100
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+
+    service:
+      app:
+        controller: *app
+        ports:
+          http:
+            port: *port
+
+    ingress:
+      app:
+        className: internal
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Radarr
+          gethomepage.dev/description: Movie library manager (renames and files into Jellyfin)
+          gethomepage.dev/group: Downloads
+          gethomepage.dev/icon: radarr.svg
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=radarr
+        hosts:
+          - host: &host "{{ .Release.Name }}.${SECRET_DOMAIN:=internal}"
+            paths:
+              - path: /
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts:
+              - *host
+
+    persistence:
+      config:
+        existingClaim: radarr-config
+        globalMounts:
+          - path: /config
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+      # The Jellyfin library share, at the same /media path Jellyfin uses.
+      # Rips placed anywhere on this share are moved into the library by a
+      # rename on one mount, not a copy.
+      media:
+        type: nfs
+        server: ${SECRET_NFS_SERVER:=nfs.internal}
+        path: ${SECRET_NFS_MEDIA_PATH:=temp}
+        globalMounts:
+          - path: /media
+      # qBittorrent's completed downloads, at the same /downloads path
+      # qBittorrent reports, so no remote path mapping is needed. This is a
+      # different export from the library, so imports from here are copies
+      # (hardlinks cannot cross exports), which also keeps torrents seeding.
+      downloads:
+        type: nfs
+        server: ${SECRET_NFS_SERVER:=nfs.internal}
+        path: ${SECRET_NFS_DATA_PATH:=temp}
+        globalMounts:
+          - path: /downloads
+            subPath: torrents

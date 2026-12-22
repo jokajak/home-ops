@@ -8,3 +8,5 @@ resources:
   # Flux-Kustomizations
   - ./metube/ks.yaml
   - ./qbittorrent/ks.yaml
+  - ./radarr/ks.yaml
+  - ./sonarr/ks.yaml

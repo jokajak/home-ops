@@ -1,0 +1,19 @@
+---
+# Radarr keeps its state in SQLite in WAL mode, which cannot live on NFS
+# (see the reasoning in kubernetes/apps/ai/hearthai/app/pvc.yaml). So the config
+# is node-local, like mindroom's state, and durability comes from VolSync:
+# the volsync component in ../ks.yaml backs this claim up to MinIO hourly.
+# The trade: the pod is pinned to whichever node first binds the claim, and a
+# lost node means restoring from that backup. Fine for a library manager.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: radarr-config
+  labels:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: openebs-hostpath
+  resources:
+    requests:
+      storage: 5Gi
