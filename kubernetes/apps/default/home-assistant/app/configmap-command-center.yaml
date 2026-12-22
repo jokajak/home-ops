@@ -699,7 +699,7 @@ data:
                 use_template_color_for_title: false
                 use_template_color_for_secondary: false
                 secondary: >-
-                  {{ states('sensor.o_bedroom_temperature_and_humidity_temperature', with_unit=True) }} · {{ states('sensor.o_bedroom_temperature_and_humidity_humidity', with_unit=True) }}
+                  {{ states('sensor.o_bedroom_meter_202d_temperature', with_unit=True) }} · {{ states('sensor.o_bedroom_meter_202d_humidity', with_unit=True) }}
                 tap_action:
                   action: navigate
                   navigation_path: "#o-bedroom"
@@ -1734,14 +1734,14 @@ data:
                         icon_tap_action:
                           action: toggle
                       - type: tile
-                        entity: sensor.o_bedroom_temperature_and_humidity_temperature
+                        entity: sensor.o_bedroom_meter_202d_temperature
                         name: Temperature
                         tap_action:
                           action: more-info
                         hold_action:
                           action: more-info
                       - type: tile
-                        entity: sensor.o_bedroom_temperature_and_humidity_humidity
+                        entity: sensor.o_bedroom_meter_202d_humidity
                         name: Humidity
                         tap_action:
                           action: more-info
