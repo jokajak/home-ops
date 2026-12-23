@@ -132,8 +132,10 @@ it exposes the screen, brightness, battery and charging state to HA.
      client ID and secret; Google shows the secret once.
    - In HA: Settings > Devices & services > Add integration > **Google Calendar**, paste the
      client ID and secret, sign in, and accept the "app not verified" warning (it is your own
-     client). Then in the entry's **Configure**, choose **Read-only access**: the panel only
-     reads.
+     client). Then in the entry's **Configure**, choose **Read-only access**, and sign in to
+     Google again when HA asks, so its access matches. The calendar card can't edit events
+     (tapping one only opens its details), but HA's own Calendar page in the sidebar can
+     create and delete them unless the integration is read-only.
    - Every calendar in that account's Google Calendar list becomes `calendar.<name>`,
      including ones others share with it. Rename each one to show on the panel to
      `calendar.panel_1`, `calendar.panel_2`, and so on (entity settings > Entity ID), so the
