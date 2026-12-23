@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Keep these four in step with PROMETHEUS_OPERATOR_VERSION in
+# .taskfiles/Flux/Taskfile.yaml (the bootstrap apply). Renovate bumps all five
+# together because they share a depName.
+resources:
+  # renovate: datasource=github-releases depName=prometheus-operator/prometheus-operator
+  - https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.94.1/example/prometheus-operator-crd/monitoring.coreos.com_podmonitors.yaml
+  # renovate: datasource=github-releases depName=prometheus-operator/prometheus-operator
+  - https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.94.1/example/prometheus-operator-crd/monitoring.coreos.com_prometheusrules.yaml
+  # renovate: datasource=github-releases depName=prometheus-operator/prometheus-operator
+  - https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.94.1/example/prometheus-operator-crd/monitoring.coreos.com_scrapeconfigs.yaml
+  # renovate: datasource=github-releases depName=prometheus-operator/prometheus-operator
+  - https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.94.1/example/prometheus-operator-crd/monitoring.coreos.com_servicemonitors.yaml

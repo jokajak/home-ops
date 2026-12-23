@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# prometheus-operator CRDs only (no prometheus-operator runs here). The
+# VictoriaMetrics operator converts ServiceMonitor/PodMonitor/PrometheusRule/
+# ScrapeConfig objects into its own CRs, and many charts emit those objects, so
+# the CRDs must exist and stay current. `task flux:bootstrap` still applies the
+# same files once so they exist before any app reconciles; this Kustomization
+# takes them over (server-side apply, forced ownership) and upgrades them.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app prometheus-operator-crds
+  namespace: flux-system
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  path: ./kubernetes/apps/observability/prometheus-operator-crds/app
+  # Never prune: deleting a CRD deletes every ServiceMonitor, PodMonitor,
+  # PrometheusRule and ScrapeConfig in the cluster along with it.
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: home-kubernetes
+  wait: true
+  interval: 30m
+  retryInterval: 1m
+  timeout: 5m
