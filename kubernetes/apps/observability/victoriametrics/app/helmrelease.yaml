@@ -98,6 +98,10 @@ spec:
       upgrade:
         enabled: true
 
-    ## install prometheus operator crds
+    ## prometheus-operator CRDs are managed by the prometheus-operator-crds
+    ## Flux Kustomization (kubernetes/apps/observability/prometheus-operator-crds),
+    ## not by this chart. Leave this off: turning it on would make Helm try to
+    ## take over CRDs it does not own, failing the whole vm release, and would
+    ## tie the CRDs to this stack's install/uninstall lifecycle.
     prometheus-operator-crds:
       enabled: false
