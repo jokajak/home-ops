@@ -37,8 +37,10 @@ spec:
               tag: version-v7.9.0
             env:
               TZ: "${TIMEZONE:=US}"
+              # 1026 owns the books folder on the NAS and is its only writer.
+              # GID 100 is the NAS "users" group, the primary group of 1026 there.
               PUID: "1026"
-              PGID: "1000"
+              PGID: "100"
             resources:
               requests:
                 cpu: 15m
@@ -82,10 +84,13 @@ spec:
         globalMounts:
           - path: /config
             readOnly: false
+      # Only the books folder, at the same path it had when the whole media
+      # export was mounted, so the library location Calibre stored still works.
       books:
         enabled: true
         type: nfs
         server: ${SECRET_NFS_SERVER:=nfs.internal}
         path: ${SECRET_NFS_MEDIA_PATH:=temp}
         globalMounts:
-          - path: ${SECRET_NFS_MEDIA_PATH:=temp}
+          - path: ${SECRET_NFS_MEDIA_PATH:=temp}/books
+            subPath: books

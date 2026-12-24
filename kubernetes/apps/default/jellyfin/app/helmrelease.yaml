@@ -25,20 +25,36 @@ spec:
   values:
     controllers:
       jellyfin:
-        # pod:
-        #   securityContext:
-        #     runAsUser: 568
-        #     runAsGroup: 568
-        #     fsGroup: 568
-        #     fsGroupChangePolicy: OnRootMismatch
-        #     supplementalGroups:
-        #       - 44
-        #       - 109
+        # Non-root. Jellyfin writes artwork, NFO and trickplay files into the
+        # library through the NAS media group (65537), like Sonarr and Radarr.
+        # fsGroup takes care of the nfs-csi transcode claim; the static config
+        # PV is in-tree NFS, which ignores fsGroup, so its folder on the NAS is
+        # owned by 568:568 (docs/plans/2026-12-24-nas-media-permissions.md).
+        # No render/video groups: the pod has no GPU device.
+        pod:
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 568
+            runAsGroup: 568
+            fsGroup: 568
+            fsGroupChangePolicy: OnRootMismatch
+            supplementalGroups:
+              - 65537 # NAS media-readers: write on the media library
         containers:
           main:
             image:
               repository: jellyfin/jellyfin
               tag: 10.11.11
+            # The image has no UMASK setting, so set 0002 before its entrypoint:
+            # what Jellyfin writes into the library stays group-writable.
+            command:
+              - /bin/sh
+              - -c
+              - umask 0002 && exec /jellyfin/jellyfin
+            env:
+              # The writable emptyDir below, owned by fsGroup, rather than the
+              # image's /cache.
+              JELLYFIN_CACHE_DIR: /config/cache
             resources:
               requests:
                 cpu: 15m
@@ -64,18 +80,6 @@ spec:
                   failureThreshold: 30
                   periodSeconds: 60
                   timeoutSeconds: 30
-        initContainers:
-          init-permission:
-            image:
-              repository: ghcr.io/cbc02009/busybox
-              tag: 1.38.0
-              pullPolicy: IfNotPresent
-            command:
-              - sh
-              - -c
-              - chown -R 568:568 /config/transcodes
-            securityContext:
-              runAsUser: 0
     service:
       main:
         controller: jellyfin
