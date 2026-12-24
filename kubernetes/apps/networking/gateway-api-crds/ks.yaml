@@ -1,0 +1,28 @@
+---
+# Gateway API CRDs (standard channel), applied from the upstream release.
+#
+# Phase 1 of docs/plans/2026-02-08-cilium-gateway-api-migration.md, and
+# deliberately its own merge: the Cilium operator and k8s-gateway check for
+# these CRDs once, at startup, so they must be Established before anything
+# turns Gateway API on. Nothing in the cluster uses them yet.
+#
+# - prune: false. Deleting a CRD deletes every object of that kind, so removing
+#   this Kustomization must never take the CRDs with it.
+# - Substitution is disabled: upstream manifests, nothing to substitute.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cluster-apps-gateway-api-crds
+  namespace: flux-system
+  labels:
+    substitution.flux.home.arpa/disabled: "true"
+spec:
+  path: ./config/crd/standard
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: gateway-api
+  wait: true
+  interval: 30m
+  retryInterval: 1m
+  timeout: 5m

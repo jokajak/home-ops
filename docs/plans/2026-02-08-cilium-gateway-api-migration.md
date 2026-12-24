@@ -40,7 +40,7 @@ for this revision:
   with `external-dns.alpha.kubernetes.io/ingress-hostname-source: annotation-only` (its
   hostnames stop being published, and nginx still serves it). That makes the Pi-hole answer as
   deterministic as k8s-gateway's. The annotation key was read from external-dns's constants but not
-  from its annotations package, so confirm the exact spelling against the deployed 1.23 chart's
+  from its annotations package, so confirm the exact spelling against the deployed 1.24 chart's
   app version during Batch 1.
 
 So each app migrates in **two merges**:
@@ -58,10 +58,10 @@ Retire merges can ride along with the next batch's flip merge. They are independ
 
 | Piece | State |
 | --- | --- |
-| Ingress | `nginx-internal` (default class) and `nginx-external`, chart `ingress-nginx` 4.15.1, in `networking`. Their LB IPs are **not pinned**; LB-IPAM picks them. |
+| Ingress | `nginx-internal` (default class) and `nginx-external`, chart `ingress-nginx` 4.15.1 (controller v1.15.1, the project's final release, March 2026; no newer chart exists), in `networking`. Their LB IPs are **not pinned**; LB-IPAM picks them. |
 | Wildcard cert | `Certificate` `${SECRET_DOMAIN/./-}-production` lives in **`kubernetes/apps/networking/nginx/certificates/`**, inside the nginx Kustomization tree (`cluster-apps-nginx-certificates`). nginx serves it as `--default-ssl-certificate`. Per-app `secretName: wildcard-cert-tls` references point at nothing and are ignored. |
-| CNI | Cilium 1.20.4 (`kubernetes/apps/network-system/cilium`): kube-proxy replacement, native routing, L2 announcements, Maglev, DSR. Gateway API is **not** enabled, and no Gateway API CRDs are installed. |
-| Internal DNS | `k8s-gateway` 2.4.0 (app v0.4.0) answers `${SECRET_DOMAIN}` from Ingress status and from annotated LoadBalancer Services. `external-dns` 1.23.0 also writes Pi-hole local records from `sources: ["crd", "ingress"]`, `policy: upsert-only`, `registry: noop`. |
+| CNI | Cilium 1.20.6 (`kubernetes/apps/network-system/cilium`): kube-proxy replacement, native routing, L2 announcements, Maglev, DSR. Gateway API is **not** enabled, and no Gateway API CRDs are installed. |
+| Internal DNS | `k8s-gateway` 2.4.0 (app v0.4.0) answers `${SECRET_DOMAIN}` from Ingress status and from annotated LoadBalancer Services. `external-dns` 1.24.0 also writes Pi-hole local records from `sources: ["crd", "ingress"]`, `policy: upsert-only`, `registry: noop`. |
 | App chart | bjw-s `app-template` **3.7.3** everywhere. It supports a `route:` key that renders an HTTPRoute. |
 | Backups | **CNPG WAL archiving and all volsync restic repositories use `https://s3.${SECRET_DOMAIN}`, the MinIO Ingress.** The ingress tier is therefore on the durability path, not just the UI path. |
 | Bootstrap | `talos/cilium/kustomization.yaml` references a `values.yaml` that does not exist in the repo. This is a pre-existing rebuild gap, and Phase 1 has to close it anyway. |
@@ -123,7 +123,7 @@ How each special need translates:
 
 ## Target state
 
-- Gateway API CRDs (standard channel, v1.6.x, the version Cilium 1.20 is tested against)
+- Gateway API CRDs (standard channel, v1.6.3, the version Cilium 1.20.6's docs list as supported)
   reconciled by Flux from a pinned `GitRepository`. Nothing goes in with `kubectl apply`.
 - Cilium with `gatewayAPI.enabled: true`. It creates the `cilium` GatewayClass.
 - Two Gateways in `networking`: `internal` and `external`. Each gets a **pinned** LB address
@@ -162,10 +162,14 @@ changes a step below.
 
 ## Phase 1: CRDs (one merge)
 
-- Add `kubernetes/apps/networking/gateway-api-crds/` with a Flux `GitRepository` pinned to a
-  `kubernetes-sigs/gateway-api` tag (`v1.6.x`), ignoring everything except `config/crd/standard`,
-  and a `Kustomization` (`cluster-apps-gateway-api-crds`, `prune: false`, `wait: true`) on that
-  path. Renovate can track the tag.
+- Add a Flux `GitRepository` (`kubernetes/flux/repositories/git/gateway-api.yaml`) pinned to the
+  `kubernetes-sigs/gateway-api` tag `v1.6.3`, ignoring everything except `config/crd/standard`,
+  and `kubernetes/apps/networking/gateway-api-crds/ks.yaml` with a `Kustomization`
+  (`cluster-apps-gateway-api-crds`, `prune: false`, `wait: true`, substitution disabled) on that
+  path. Renovate's flux manager tracks the tag. The standard directory also carries the optional
+  `tcproutes`, `udproutes` and `listenersets` CRDs and the upstream safe-upgrades
+  `ValidatingAdmissionPolicy`; Cilium enables the optional features only when their CRDs exist,
+  and nothing uses them.
 - Wire it into `kubernetes/apps/networking/kustomization.yaml`.
 - Add `dependsOn: cluster-apps-gateway-api-crds` to the cilium Flux Kustomization, so a
   from-scratch rebuild never enables Gateway API without the CRDs.
@@ -257,7 +261,7 @@ and routes in other namespaces never reference the Secret.
 ### 2.3 DNS tools
 
 - `external-dns`: `sources: ["crd", "ingress", "gateway-httproute"]`.
-- `k8s-gateway`: bump a pod annotation in its HelmRelease (e.g. `gateway-api-crds: v1.6.x`) so it
+- `k8s-gateway`: bump a pod annotation in its HelmRelease (e.g. `gateway-api-crds: v1.6.3`) so it
   restarts **after** the CRDs exist and starts watching HTTPRoutes. Leave `watchedResources`
   unset.
 
