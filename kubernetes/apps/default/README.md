@@ -21,5 +21,6 @@ immich, whose photos live on a `Retain` NFS PV; the CNPG databases back up separ
 | [home-assistant](https://www.home-assistant.io/) | Home automation hub. | VolSync (config) + Barman (DB) | [ks.yaml](./home-assistant/ks.yaml) |
 | [immich](https://immich.app/) | Self-hosted photo and video backup (server, microservices, and machine-learning components). | NFS `Retain` + Barman (DB) | [ks.yaml](./immich/ks.yaml) |
 | [jellyfin](https://jellyfin.org/) | Media server for movies, shows, and music. | VolSync (config) | [ks.yaml](./jellyfin/ks.yaml) |
-| [unifi](https://github.com/jacobalberty/unifi-docker) | Ubiquiti UniFi controller for wireless access points and home networking. | VolSync | [ks.yaml](./unifi/ks.yaml) |
+| [unifi](https://github.com/jacobalberty/unifi-docker) | Legacy UniFi Network Application, kept at 0 replicas as the rollback path for unifi-os. | VolSync | [ks.yaml](./unifi/ks.yaml) |
+| [unifi-os](https://github.com/lemker/unifi-os-server) | UniFi OS Server: the UniFi controller for switches, access points and home networking. | VolSync | [ks.yaml](./unifi-os/ks.yaml) |
 | [zwave-js-ui](https://zwave-js.github.io/zwave-js-ui/) | Manages Z-Wave IoT devices over the Z-Wave wireless protocol. | VolSync | [ks.yaml](./zwave-js-ui/ks.yaml) |

@@ -9,4 +9,5 @@ resources:
   - ./immich/ks.yaml
   - ./jellyfin/ks.yaml
   - ./unifi/ks.yaml
+  - ./unifi-os/ks.yaml
   - ./zwave-js-ui/ks.yaml

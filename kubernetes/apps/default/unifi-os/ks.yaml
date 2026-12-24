@@ -1,0 +1,37 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/kustomization-kustomize-v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cluster-apps-unifi-os
+  namespace: flux-system
+spec:
+  # cluster-apps-unifi must apply this revision first: it moves the legacy controller to
+  # ClusterIP, freeing ${LB_UNIFI_CIDR_V4} for the unifi-os LoadBalancer below. (Flux waits for
+  # a dependency from the same source to have applied the same revision.)
+  dependsOn:
+    - name: cluster-apps-unifi
+    - name: cluster-apps-csi-driver-nfs
+  path: ./kubernetes/apps/default/unifi-os/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: home-kubernetes
+  healthChecks:
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      name: unifi-os
+      namespace: default
+  interval: 30m
+  retryInterval: 1m
+  # first boot unpacks UniFi OS and its databases, which takes several minutes
+  timeout: 15m
+  components:
+    - ../../../../components/volsync
+  postBuild:
+    substitute:
+      APP: unifi-os
+      VOLSYNC_CLAIM: unifi-os-data
+      VOLSYNC_CAPACITY: 32Gi
+      VOLSYNC_PUID: "0"
+      VOLSYNC_PGID: "0"

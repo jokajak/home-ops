@@ -1,0 +1,181 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2beta2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: unifi-os
+  namespace: default
+  # UniFi OS Server, Ubiquiti's replacement for the standalone Network Application (10.6 was the
+  # last standalone release; Network 11+ ships only inside UniFi OS). Ubiquiti publishes it as an
+  # installer for a Podman host, not as a container image; lemker/unifi-os-server repackages that
+  # installer's image for Docker/Kubernetes. Everything runs as systemd units in one container:
+  # UniFi Core, Network, nginx, PostgreSQL 14, RabbitMQ and MongoDB — no external databases.
+  # That is why the pod is privileged (systemd needs the cgroup tree).
+  # Moving from the legacy controller is a backup/restore: docs/plans/2026-12-24-unifi-os-server.md.
+spec:
+  interval: 30m
+  timeout: 15m
+  chart:
+    spec:
+      chart: app-template
+      version: 3.7.3
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+      interval: 30m
+  maxHistory: 2
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    controllers:
+      main:
+        type: deployment
+        strategy: Recreate
+        containers:
+          main:
+            image:
+              # v2.0.0 = UniFi OS Server 6.0.24, which bundles UniFi Network 10.6.109.
+              repository: ghcr.io/lemker/unifi-os-server
+              tag: v2.0.0@sha256:1c0c348bc71238a338c19c096723fdf8f1368fa28eb4aebadca6077551ff229d
+              pullPolicy: IfNotPresent
+            env:
+              TZ: America/New_York
+              # Address devices use for inform (http://<this>:8080/inform). Same LoadBalancer IP
+              # the legacy controller used, so adopted devices reconnect without set-inform.
+              UOS_SYSTEM_IP: ${LB_UNIFI_CIDR_V4:=192.168.1.1}
+              HOST_IP:
+                valueFrom:
+                  fieldRef:
+                    fieldPath: status.hostIP
+            lifecycle:
+              postStart:
+                exec:
+                  command:
+                    - /bin/bash
+                    - -c
+                    - |
+                      grep -q host.containers.internal /etc/hosts \
+                        || echo "$HOST_IP host.docker.internal host.containers.internal" >> /etc/hosts
+            securityContext:
+              privileged: true
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/ping
+                    port: 80
+                  periodSeconds: 60
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/ping
+                    port: 80
+                  periodSeconds: 15
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/ping
+                    port: 80
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  # first boot can take several minutes
+                  failureThreshold: 60
+            resources:
+              requests:
+                cpu: 100m
+                memory: 2Gi
+              limits:
+                memory: 4Gi
+    service:
+      main:
+        controller: main
+        type: LoadBalancer
+        externalTrafficPolicy: Cluster
+        loadBalancerIP: ${LB_UNIFI_CIDR_V4:=192.168.1.1}
+        ports:
+          http:
+            port: 443
+            protocol: HTTPS
+          inform:
+            port: 8080
+            protocol: TCP
+          speedtest:
+            port: 6789
+            protocol: TCP
+          stun:
+            port: 3478
+            protocol: UDP
+          syslog:
+            port: 5514
+            protocol: UDP
+          discovery:
+            # UniFi OS listens for discovery on 10002; devices send to 10001.
+            port: 10001
+            targetPort: 10002
+            protocol: UDP
+    ingress:
+      main:
+        enabled: true
+        className: internal
+        annotations:
+          nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: UniFi
+          gethomepage.dev/description: UniFi OS Server
+          gethomepage.dev/group: Admin
+          gethomepage.dev/icon: unifi.svg
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=unifi-os
+        hosts:
+          - host: &host "unifi.${SECRET_DOMAIN:=internal}"
+            paths:
+              - path: /
+                service:
+                  identifier: main
+                  port: http
+        tls:
+          - hosts:
+              - *host
+            secretName: wildcard-cert-tls
+    persistence:
+      data:
+        enabled: true
+        # Keep the PVC if this release is ever uninstalled (e.g. reverting the migration).
+        retain: true
+        size: 32Gi
+        storageClass: nfs-csi
+        accessMode: ReadWriteOnce
+        advancedMounts:
+          main:
+            main:
+              - path: /persistent
+                subPath: persistent
+              - path: /var/log
+                subPath: log
+              - path: /data
+                subPath: data
+              - path: /srv
+                subPath: srv
+              - path: /var/lib/unifi
+                subPath: unifi
+              - path: /var/lib/mongodb
+                subPath: mongodb
+              - path: /etc/rabbitmq/ssl
+                subPath: rabbitmq

@@ -5,6 +5,12 @@ kind: HelmRelease
 metadata:
   name: unifi
   namespace: default
+  # STANDBY: the legacy Network Application (jacobalberty, Network 10.0.162) is kept here at
+  # zero replicas, with no LoadBalancer IP and no ingress, so its config PVC stays intact as the
+  # rollback path for the move to UniFi OS Server (../../unifi-os). Reverting the PR that
+  # added unifi-os brings it back unchanged. Remove this release, and then the unifi-config PVC,
+  # in a follow-up once UniFi OS Server has run cleanly.
+  # See docs/plans/2026-12-24-unifi-os-server.md.
 spec:
   interval: 30m
   timeout: 15m
@@ -32,6 +38,7 @@ spec:
     controllers:
       main:
         type: statefulset
+        replicas: 0
         containers:
           main:
             image:
@@ -77,9 +84,8 @@ spec:
     service:
       main:
         controller: main
-        type: LoadBalancer
-        externalTrafficPolicy: Cluster
-        loadBalancerIP: ${LB_UNIFI_CIDR_V4:=192.168.1.1}
+        # ClusterIP while in standby: the LoadBalancer IP now belongs to unifi-os.
+        type: ClusterIP
         ports:
           http:
             port: 8443
@@ -114,7 +120,8 @@ spec:
             protocol: UDP
     ingress:
       main:
-        enabled: true
+        # Off while in standby: unifi.${SECRET_DOMAIN} now routes to unifi-os.
+        enabled: false
         className: internal
         annotations:
           nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
@@ -138,6 +145,8 @@ spec:
     persistence:
       config:
         enabled: true
+        # Keep the PVC if this release is ever uninstalled: it is the rollback copy.
+        retain: true
         size: 20Gi
         storageClass: nfs-csi
         accessMode: ReadWriteOnce
