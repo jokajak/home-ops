@@ -288,6 +288,9 @@ data:
               - type: custom:mushroom-template-card
                 primary: Kitchen
                 icon: mdi:stove
+                secondary: >-
+                  {{ states('sensor.kitchen_bthome_sensor_f11f_temperature', with_unit=True) }}
+                  {{ states('sensor.kitchen_bthome_sensor_f11f_humidity', with_unit=True) }}
                 features_position: bottom
                 color: |-
                   {% if is_state("light.kitchen_lights", "on") %}orange{% else %}grey{% endif %}
