@@ -1947,6 +1947,15 @@ data:
                         icon_tap_action:
                           action: toggle
                       - type: tile
+                        entity: switch.garage_outlet
+                        name: Outlet
+                        tap_action:
+                          action: toggle
+                        hold_action:
+                          action: more-info
+                        icon_tap_action:
+                          action: toggle
+                      - type: tile
                         entity: cover.car_garage_door
                         name: Car door
                         tap_action:
