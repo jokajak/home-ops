@@ -29,8 +29,21 @@ spec:
   values:
     controllers:
       radarr:
-        # One writer for the SQLite config.
+        # RWO config claim, so the old pod has to go before the new one mounts it.
         strategy: Recreate
+        annotations:
+          # restart when the Bitwarden-backed DB credential changes
+          reloader.stakater.com/auto: "true"
+        initContainers:
+          # Creates the role and both databases on the shared cluster, and
+          # re-syncs the role's password on every start.
+          init-db:
+            image:
+              repository: ghcr.io/home-operations/postgres-init
+              tag: 18.7
+            envFrom:
+              - secretRef:
+                  name: radarr-pg-secret
         containers:
           app:
             image:
@@ -40,12 +53,23 @@ spec:
               TZ: "${TIMEZONE:=US}"
               RADARR__APP__INSTANCENAME: Radarr
               RADARR__SERVER__PORT: &port 7878
-              # Forms login is always required. Behind the ingress every
-              # request comes from a cluster address, so "disabled for local
-              # addresses" would mean no login at all.
-              RADARR__AUTH__METHOD: Forms
+              # Login is always required. Behind the ingress every request
+              # comes from a cluster address, so "disabled for local addresses"
+              # would mean no login at all. The method is deliberately NOT set
+              # here: with it left at None, Radarr shows its first-run screen to
+              # pick Forms and create the user. Forcing Forms by env skipped
+              # that screen and left a login page with no user behind it.
               RADARR__AUTH__REQUIRED: Enabled
               RADARR__LOG__DBENABLED: "False"
+              # Library state on the shared CNPG cluster. User and password come
+              # from radarr-pg-secret (envFrom below).
+              RADARR__POSTGRES__HOST: postgres-rw.database.svc.cluster.local
+              RADARR__POSTGRES__PORT: "5432"
+              RADARR__POSTGRES__MAINDB: radarr_main
+              RADARR__POSTGRES__LOGDB: radarr_log
+            envFrom:
+              - secretRef:
+                  name: radarr-pg-secret
             probes:
               liveness: &probes
                 enabled: true
@@ -112,7 +136,7 @@ spec:
 
     persistence:
       config:
-        existingClaim: radarr-config
+        existingClaim: radarr-config-nfs
         globalMounts:
           - path: /config
       tmp:

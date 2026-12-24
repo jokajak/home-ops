@@ -17,12 +17,20 @@ the Jellyfin library. They can also take qBittorrent's completed downloads.
   different export from the library, so imports from it are copies, not hardlinks.
   That also keeps torrents seeding. Merging the two exports would be a separate
   change on the NAS side.
-- **Config on `openebs-hostpath`**, backed up hourly by the VolSync component. Both
-  apps use SQLite in WAL mode, which does not belong on NFS. The cost is that each pod
-  is pinned to the node that first binds its claim; a lost node means a restore.
+- **Library in the shared Postgres.** Each app has its own role (`sonarr`, `radarr`)
+  owning a main and a log database (`sonarr_main`/`sonarr_log`,
+  `radarr_main`/`radarr_log`) on `database/postgres`, created by the postgres-init
+  init container from the Bitwarden `<app> pgcreds` item, the same way paperless and
+  mygarage do it. CNPG backs it up to MinIO.
+- **Config on `nfs-csi`** (`<app>-config-nfs`), backed up hourly by the VolSync
+  component. With the library in Postgres it holds only `config.xml` and the poster
+  cache, so there is no SQLite to keep off NFS and the pods are not pinned to a node.
 - **Identity 1000:100**, the one MeTube already writes into the media share with.
-- **Login always required** (Forms). Behind the ingress every request comes from a
-  cluster address, so "disabled for local addresses" would turn the login off.
+- **Login always required.** Behind the ingress every request comes from a cluster
+  address, so "disabled for local addresses" would turn the login off. Only
+  `AUTH__REQUIRED` is set by env. The method is left for the first-run screen,
+  which is where the user gets created; setting `AUTH__METHOD=Forms` by env (as the
+  first version did) skips that screen and leaves a login page with no user.
 - **Sonarr pinned to v4.** v5 is still a pre-release upstream. Renovate will raise a
   major-version PR for it; majors are never automerged, so that stays your call.
 
@@ -31,23 +39,44 @@ the Jellyfin library. They can also take qBittorrent's completed downloads.
 These live in each app's own UI and database. They happen once, so they are written
 down here rather than automated.
 
-1. **Check write access.** On the NAS, make sure UID 1000 / GID 100 can write to the
+1. **Create the database credentials.** Run `tofu apply` in `terraform/bitwarden`.
+   It creates the Bitwarden login items `sonarr pgcreds` and `radarr pgcreds`.
+   Until they exist the ExternalSecrets fail and the pods wait; nothing breaks.
+2. **Check write access.** On the NAS, make sure UID 1000 / GID 100 can write to the
    library folders and to the rips folder (Manual Import deletes the source after a
    move). Files the Mac rip script creates are owned by whatever user its share
    connection uses.
-2. **Create the login.** Open `radarr.${SECRET_DOMAIN}` and `sonarr.${SECRET_DOMAIN}`
+3. **Create the login.** Open `radarr.${SECRET_DOMAIN}` and `sonarr.${SECRET_DOMAIN}`
    and set a username and password on the first-run screen.
-3. **Root folders.** In each app, Settings > Media Management > Root Folders, add the
+4. **Root folders.** In each app, Settings > Media Management > Root Folders, add the
    library folders under `/media` that Jellyfin's Movies and Shows libraries point at.
    Set the naming format there too.
-4. **Download client (optional).** Settings > Download Clients > qBittorrent:
+5. **Download client (optional).** Settings > Download Clients > qBittorrent:
    host `qbittorrent`, port `8080`, and qBittorrent Web UI credentials (or allow the
    cluster pod subnet to bypass auth in qBittorrent's Web UI settings). Use a
    category per app (`radarr`, `sonarr`) so imports stay separate.
-5. **Importing rips.** Wanted > Manual Import, browse to the rips folder under
+6. **Importing rips.** Wanted > Manual Import, browse to the rips folder under
    `/media`, pick "Move", and confirm the matches.
-6. **Indexers (optional).** Only needed for searching; add them directly or via
+7. **Indexers (optional).** Only needed for searching; add them directly or via
    Prowlarr later.
+
+## Switch to the shared Postgres (2026-12-24)
+
+The first version kept each app's SQLite database on an `openebs-hostpath` claim
+(`sonarr-config`, `radarr-config`). Nobody had got past the login screen yet, so there
+was no library to migrate: the switch starts both apps on empty Postgres databases and
+an empty `config.xml`.
+
+Order: run step 1 above (`tofu apply`) before or right after merging; either way works,
+the pods just wait for the secret. After merging:
+
+1. Check both pods are running and the first-run "Authentication Required" screen
+   appears, then create the login (step 3 above).
+2. Delete the old claims. They carry `kustomize.toolkit.fluxcd.io/prune: disabled` on
+   the live object, so Flux leaves them behind on purpose:
+   `kubectl -n downloads delete pvc sonarr-config radarr-config`.
+   This is the one irreversible step, and it is yours. Their VolSync snapshots of the
+   old SQLite config stay in MinIO under the same restic repository.
 
 The API keys each app generates live in its `config.xml` on the backed-up claim.
 If something else needs them later (Homepage widgets, Prowlarr), that is the time
