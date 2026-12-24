@@ -49,6 +49,15 @@ spec:
             image:
               repository: ghcr.io/home-operations/sonarr
               tag: 4.0.20.3012
+            # The image has no UMASK knob, so set 0002 before its entrypoint.
+            # New folders then keep group write and, under the setgid media
+            # folders, the media group, so the NAS group can manage them too.
+            command:
+              - /usr/bin/catatonit
+              - --
+              - /bin/sh
+              - -c
+              - umask 0002 && exec /entrypoint.sh
             env:
               TZ: "${TIMEZONE:=US}"
               SONARR__APP__INSTANCENAME: Sonarr
@@ -99,12 +108,18 @@ spec:
 
     defaultPodOptions:
       securityContext:
-        # Same identity MeTube writes into the media share with.
+        # Same identity MeTube writes into the media share with. fsGroup only
+        # reaches the nfs-csi config claim; the media and downloads mounts are
+        # in-tree NFS, which ignores it. Write access to the library comes from
+        # supplementalGroups: 65537 is the NAS group (media-readers) that owns
+        # the media folders (docs/plans/2026-12-24-nas-media-permissions.md).
         runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 100
         fsGroup: 100
         fsGroupChangePolicy: OnRootMismatch
+        supplementalGroups:
+          - 65537 # NAS media-readers: write on the media library
         seccompProfile: { type: RuntimeDefault }
 
     service:

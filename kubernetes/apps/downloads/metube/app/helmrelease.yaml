@@ -37,6 +37,8 @@ spec:
             env:
               DOWNLOAD_DIR: "/downloads"
               STATE_DIR: "/config"
+              # Group-writable files under the setgid metube folder.
+              UMASK: "002"
               YTDL_OPTIONS: >-
                 {
                   "http_headers": {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:123.0) Gecko/20100101 Firefox/123.0"},
@@ -51,6 +53,10 @@ spec:
         runAsGroup: 100
         fsGroup: 100
         fsGroupChangePolicy: OnRootMismatch
+        # The downloads mount is in-tree NFS, which ignores fsGroup; write on
+        # the metube folder comes from the NAS group that owns it.
+        supplementalGroups:
+          - 65537 # NAS media-readers: write on the media library
         seccompProfile: { type: RuntimeDefault }
     service:
       app:
