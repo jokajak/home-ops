@@ -191,6 +191,15 @@ spec:
           - path: /config/packages/distiller.yaml
             subPath: distiller.yaml
             readOnly: true
+      # On/off heating and cooling sensors per thermostat, so the Grafana HVAC
+      # dashboard can chart them from the Home Assistant VictoriaMetrics.
+      hvac-config:
+        type: configMap
+        name: home-assistant-hvac
+        globalMounts:
+          - path: /config/packages/hvac.yaml
+            subPath: hvac.yaml
+            readOnly: true
       # Pollen/mold panel. Two mounts off one ConfigMap: the package registers the
       # dashboard with Lovelace, the dashboard file holds the cards. Both have to
       # be on disk before HA starts -- a YAML dashboard is read at setup, not on

@@ -18,3 +18,13 @@ configMapGenerator:
         grafana_dashboard: "true"
       annotations:
         grafana_folder: "ntopng"
+  # Reads the "Home Assistant" datasource; heating/cooling come from the
+  # template sensors in default/home-assistant/app/configmap-hvac.yaml.
+  - name: grafana-dashboard-hvac
+    files:
+      - dashboards/hvac.json
+    options:
+      labels:
+        grafana_dashboard: "true"
+      annotations:
+        grafana_folder: "Home Assistant"

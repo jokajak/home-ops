@@ -1,0 +1,751 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Outdoor and indoor temperature with HVAC heating and cooling, from the Home Assistant VictoriaMetrics. Source: kubernetes/apps/observability/grafana/app/dashboards/hvac.json",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Outdoor",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "home-assistant"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "home-assistant"
+          },
+          "refId": "A",
+          "expr": "max(last_over_time(homeassistant_temperature{domain=\"weather\", entity_id=\"forecast_home\"}[6h]))",
+          "legendFormat": "Outdoor",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "fahrenheit",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Upstairs",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "home-assistant"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 5,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "home-assistant"
+          },
+          "refId": "A",
+          "expr": "max(last_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"upstairs_hvac\"}[6h]) and (tlast_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"upstairs_hvac\"}[6h]) == scalar(max(tlast_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"upstairs_hvac\"}[6h])))))",
+          "legendFormat": "Upstairs",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "fahrenheit",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Downstairs",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "home-assistant"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 10,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "home-assistant"
+          },
+          "refId": "A",
+          "expr": "max(last_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"downstairs_hvac\"}[6h]) and (tlast_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"downstairs_hvac\"}[6h]) == scalar(max(tlast_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"downstairs_hvac\"}[6h])))))",
+          "legendFormat": "Downstairs",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "fahrenheit",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "HVAC now",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "home-assistant"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 9,
+        "x": 15,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "home-assistant"
+          },
+          "refId": "A",
+          "expr": "sum(last_over_time(homeassistant_value{domain=\"binary_sensor\", entity_id=\"upstairs_hvac_heating\"}[30d])) + 2 * sum(last_over_time(homeassistant_value{domain=\"binary_sensor\", entity_id=\"upstairs_hvac_cooling\"}[30d]))",
+          "legendFormat": "Upstairs",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "home-assistant"
+          },
+          "refId": "B",
+          "expr": "sum(last_over_time(homeassistant_value{domain=\"binary_sensor\", entity_id=\"downstairs_hvac_heating\"}[30d])) + 2 * sum(last_over_time(homeassistant_value{domain=\"binary_sensor\", entity_id=\"downstairs_hvac_cooling\"}[30d]))",
+          "legendFormat": "Downstairs",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Idle",
+                  "color": "transparent",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Heating",
+                  "color": "orange",
+                  "index": 1
+                },
+                "2": {
+                  "text": "Cooling",
+                  "color": "blue",
+                  "index": 2
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "horizontal",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Temperature",
+      "description": "Indoor is each thermostat's own reading. Dashed lines are its setpoint (absent in heat/cool auto mode). Outdoor is the weather.forecast_home entity.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "home-assistant"
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 24,
+        "x": 0,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "home-assistant"
+          },
+          "refId": "A",
+          "expr": "max(last_over_time(homeassistant_temperature{domain=\"weather\", entity_id=\"forecast_home\"}[6h]))",
+          "legendFormat": "Outdoor",
+          "editorMode": "code",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "home-assistant"
+          },
+          "refId": "B",
+          "expr": "max(last_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"upstairs_hvac\"}[6h]) and (tlast_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"upstairs_hvac\"}[6h]) == scalar(max(tlast_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"upstairs_hvac\"}[6h])))))",
+          "legendFormat": "Upstairs",
+          "editorMode": "code",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "home-assistant"
+          },
+          "refId": "C",
+          "expr": "max(last_over_time(homeassistant_temperature{domain=\"climate\", entity_id=\"upstairs_hvac\"}[6h]) and (tlast_over_time(homeassistant_temperature{domain=\"climate\", entity_id=\"upstairs_hvac\"}[6h]) == scalar(max(tlast_over_time(homeassistant_temperature{domain=\"climate\", entity_id=\"upstairs_hvac\"}[6h])))))",
+          "legendFormat": "Upstairs setpoint",
+          "editorMode": "code",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "home-assistant"
+          },
+          "refId": "D",
+          "expr": "max(last_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"downstairs_hvac\"}[6h]) and (tlast_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"downstairs_hvac\"}[6h]) == scalar(max(tlast_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"downstairs_hvac\"}[6h])))))",
+          "legendFormat": "Downstairs",
+          "editorMode": "code",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "home-assistant"
+          },
+          "refId": "E",
+          "expr": "max(last_over_time(homeassistant_temperature{domain=\"climate\", entity_id=\"downstairs_hvac\"}[6h]) and (tlast_over_time(homeassistant_temperature{domain=\"climate\", entity_id=\"downstairs_hvac\"}[6h]) == scalar(max(tlast_over_time(homeassistant_temperature{domain=\"climate\", entity_id=\"downstairs_hvac\"}[6h])))))",
+          "legendFormat": "Downstairs setpoint",
+          "editorMode": "code",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "fahrenheit",
+          "decimals": 1,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "lineInterpolation": "linear"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outdoor"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Upstairs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Downstairs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Upstairs setpoint"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Downstairs setpoint"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "state-timeline",
+      "title": "Heating and cooling",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "home-assistant"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 15
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "home-assistant"
+          },
+          "refId": "A",
+          "expr": "sum(last_over_time(homeassistant_value{domain=\"binary_sensor\", entity_id=\"upstairs_hvac_heating\"}[30d])) + 2 * sum(last_over_time(homeassistant_value{domain=\"binary_sensor\", entity_id=\"upstairs_hvac_cooling\"}[30d]))",
+          "legendFormat": "Upstairs",
+          "editorMode": "code",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "home-assistant"
+          },
+          "refId": "B",
+          "expr": "sum(last_over_time(homeassistant_value{domain=\"binary_sensor\", entity_id=\"downstairs_hvac_heating\"}[30d])) + 2 * sum(last_over_time(homeassistant_value{domain=\"binary_sensor\", entity_id=\"downstairs_hvac_cooling\"}[30d]))",
+          "legendFormat": "Downstairs",
+          "editorMode": "code",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Idle",
+                  "color": "transparent",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Heating",
+                  "color": "orange",
+                  "index": 1
+                },
+                "2": {
+                  "text": "Cooling",
+                  "color": "blue",
+                  "index": 2
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "bargauge",
+      "title": "Run time in this time range",
+      "description": "Hours each zone spent heating or cooling over the dashboard's time range, sampled every 5 minutes.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "home-assistant"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 20
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "home-assistant"
+          },
+          "refId": "A",
+          "expr": "max(avg_over_time(last_over_time(homeassistant_value{domain=\"binary_sensor\", entity_id=\"upstairs_hvac_heating\"}[30d])[$__range:5m])) * $__range_s / 3600",
+          "legendFormat": "Upstairs heating",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "home-assistant"
+          },
+          "refId": "B",
+          "expr": "max(avg_over_time(last_over_time(homeassistant_value{domain=\"binary_sensor\", entity_id=\"upstairs_hvac_cooling\"}[30d])[$__range:5m])) * $__range_s / 3600",
+          "legendFormat": "Upstairs cooling",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "home-assistant"
+          },
+          "refId": "C",
+          "expr": "max(avg_over_time(last_over_time(homeassistant_value{domain=\"binary_sensor\", entity_id=\"downstairs_hvac_heating\"}[30d])[$__range:5m])) * $__range_s / 3600",
+          "legendFormat": "Downstairs heating",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "home-assistant"
+          },
+          "refId": "D",
+          "expr": "max(avg_over_time(last_over_time(homeassistant_value{domain=\"binary_sensor\", entity_id=\"downstairs_hvac_cooling\"}[30d])[$__range:5m])) * $__range_s / 3600",
+          "legendFormat": "Downstairs cooling",
+          "editorMode": "code",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h",
+          "decimals": 1,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Upstairs heating"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Upstairs cooling"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Downstairs heating"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Downstairs cooling"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "minVizHeight": 16,
+        "maxVizHeight": 300
+      }
+    }
+  ],
+  "refresh": "5m",
+  "schemaVersion": 39,
+  "tags": [
+    "home-assistant",
+    "hvac"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "HVAC",
+  "uid": "home-assistant-hvac",
+  "version": 1
+}

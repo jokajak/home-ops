@@ -11,6 +11,7 @@ resources:
   - ./configmap-pihole.yaml
   - ./configmap-laundry.yaml
   - ./configmap-distiller.yaml
+  - ./configmap-hvac.yaml
   - ./configmap-home-dashboard.yaml
   - ./configmap-command-center.yaml
   - ./configmap-influxdb.sops.yaml
