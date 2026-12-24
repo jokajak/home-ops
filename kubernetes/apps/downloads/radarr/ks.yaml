@@ -21,12 +21,18 @@ spec:
     name: home-kubernetes
   wait: false # no flux ks dependents
   dependsOn:
-    - name: openebs
     - name: cluster-apps-external-secrets-bitwarden
+    # The shared cluster, not the operator: postgres-rw has to answer before
+    # init-db runs.
+    - name: cluster-apps-cloudnative-pg-cluster
     - name: cluster-apps-csi-driver-nfs
   postBuild:
     substitute:
       APP: *appname
-      VOLSYNC_CLAIM: radarr-config
+      # Only config.xml (API key, auth settings) and the poster cache live
+      # here; the library itself is in the shared Postgres, backed up by CNPG.
+      VOLSYNC_CLAIM: radarr-config-nfs
+      VOLSYNC_CAPACITY: 2Gi
+      VOLSYNC_STORAGECLASS: nfs-csi
       VOLSYNC_PUID: "1000"
       VOLSYNC_PGID: "100"

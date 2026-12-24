@@ -955,6 +955,62 @@ resource "bitwarden_item_login" "mygarage_pgcreds" {
 }
 
 ################################################################################
+# sonarr pgcreds
+################################################################################
+# Sonarr's role on the SHARED database/postgres cluster, owning sonarr_main and
+# sonarr_log. postgres-init reconciles the role against this item on every
+# start. Alphanumeric only: Sonarr builds an Npgsql connection string from the
+# parts, so there is nothing to gain from punctuation it would have to escape.
+resource "random_password" "sonarr_pgpass" {
+  length  = 32
+  special = false
+}
+
+resource "bitwarden_item_login" "sonarr_pgcreds" {
+  organization_id = var.terraform_organization
+  collection_ids  = [var.collection_id]
+
+  name     = "sonarr pgcreds"
+  username = "sonarr"
+  password = random_password.sonarr_pgpass.result
+
+  notes = "Sonarr's role on the shared database/postgres cluster"
+
+  field {
+    name    = "terraform"
+    boolean = true
+  }
+}
+
+################################################################################
+# radarr pgcreds
+################################################################################
+# Radarr's role on the SHARED database/postgres cluster, owning radarr_main and
+# radarr_log. postgres-init reconciles the role against this item on every
+# start. Alphanumeric only: Radarr builds an Npgsql connection string from the
+# parts, so there is nothing to gain from punctuation it would have to escape.
+resource "random_password" "radarr_pgpass" {
+  length  = 32
+  special = false
+}
+
+resource "bitwarden_item_login" "radarr_pgcreds" {
+  organization_id = var.terraform_organization
+  collection_ids  = [var.collection_id]
+
+  name     = "radarr pgcreds"
+  username = "radarr"
+  password = random_password.radarr_pgpass.result
+
+  notes = "Radarr's role on the shared database/postgres cluster"
+
+  field {
+    name    = "terraform"
+    boolean = true
+  }
+}
+
+################################################################################
 # mygarage credentials
 ################################################################################
 # Signs MyGarage's session JWTs and encrypts the settings rows it marks
