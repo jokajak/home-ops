@@ -73,6 +73,7 @@ Packages are split by feature, one ConfigMap each, mounted at `/config/packages/
 | `pollen` | [`configmap-pollen.yaml`](./app/configmap-pollen.yaml) | Scrape sensors | Integration |
 | `influxdb` | [`configmap-influxdb.sops.yaml`](./app/configmap-influxdb.sops.yaml) | InfluxDB allowlist, TV power template sensors | Integration options, model |
 | `laundry` | [`configmap-laundry.yaml`](./app/configmap-laundry.yaml) | Washer helper, status sensor, done-flag automation | Model |
+| `hvac` | [`configmap-hvac.yaml`](./app/configmap-hvac.yaml) | Heating and cooling on/off sensors per thermostat, for the Grafana HVAC dashboard | Model |
 | `pihole` | [`configmap-pihole.yaml`](./app/configmap-pihole.yaml) | Pause timer and length helper; pause script and automations | Model, behavior |
 | `home_dashboard` | [`configmap-home-dashboard.yaml`](./app/configmap-home-dashboard.yaml) | Home (draft) dashboard; two TV template sensors | View, model |
 | `air_quality` | [`configmap-air-quality.yaml`](./app/configmap-air-quality.yaml) | Air Quality dashboard | View |
@@ -279,6 +280,20 @@ input as a `source` label, which reads `off` while the TV is off:
 ```promql
 homeassistant_value{entity_id="<area>_tv_power", source="HDMI 1"}
 ```
+
+Heating and cooling are tracked the same way, because a thermostat's `hvac_action` is a
+string. The `hvac` package ([`app/configmap-hvac.yaml`](./app/configmap-hvac.yaml)) turns it
+into `binary_sensor.<zone>_hvac_heating` and `binary_sensor.<zone>_hvac_cooling`, and the
+allowlist sends them with the glob `binary_sensor.*_hvac_*`. The Grafana **HVAC** dashboard
+(folder *Home Assistant*, source
+[`grafana/app/dashboards/hvac.json`](../../observability/grafana/app/dashboards/hvac.json))
+charts them next to each thermostat's `current_temperature` and setpoint and the outdoor
+temperature from `weather.forecast_home`.
+
+The InfluxDB integration writes only on change, so a sensor that sits at off for a week has
+no sample in that week. The dashboard's queries use `last_over_time(...)` with a long
+window (30 days for the on/off sensors) to carry the last value forward; use the same in
+new panels.
 
 ### Owner steps (one-off)
 

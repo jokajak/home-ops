@@ -1,0 +1,67 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.26.1-standalone-strict/configmap-v1.json
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: home-assistant-hvac
+  namespace: default
+  labels:
+    app.kubernetes.io/name: home-assistant
+data:
+  # Mounted at /config/packages/hvac.yaml; picked up via
+  # `homeassistant: packages: !include_dir_named packages` in configuration.yaml.
+  #
+  # Heating and cooling as on/off entities, one pair per thermostat:
+  #   binary_sensor.<zone>_hvac_heating / binary_sensor.<zone>_hvac_cooling
+  # The input is each climate entity's `hvac_action` attribute.
+  #
+  # Why these exist: `hvac_action` is text ("heating", "cooling", "idle"), and
+  # the InfluxDB path to the 5y Home Assistant VictoriaMetrics drops text values
+  # at ingest (observability/victoriametrics/home-assistant/relabel-configmap.yaml).
+  # On/off states arrive as homeassistant_value 1/0, which the Grafana "HVAC"
+  # dashboard (observability/grafana/app/dashboards/hvac.json) charts. They
+  # only reach it if the InfluxDB allowlist in configmap-influxdb.sops.yaml
+  # includes them (glob `binary_sensor.*_hvac_*`).
+  #
+  # Defined in YAML, so these must NOT also exist as UI helpers: a UI helper with
+  # the same name takes the plain entity_id and these get a _2 suffix.
+  hvac.yaml: |
+    template:
+      - binary_sensor:
+          # "preheating" is a heat pump warming up before it delivers heat;
+          # counted as heating. Unavailable (not "off") when the thermostat is,
+          # so an outage doesn't read as hours of idle.
+          - name: Upstairs HVAC heating
+            unique_id: upstairs_hvac_heating
+            device_class: running
+            state: >-
+              {{ state_attr('climate.upstairs_hvac', 'hvac_action')
+                 in ['heating', 'preheating'] }}
+            availability: >-
+              {{ has_value('climate.upstairs_hvac') }}
+            icon: mdi:fire
+          - name: Upstairs HVAC cooling
+            unique_id: upstairs_hvac_cooling
+            device_class: running
+            state: >-
+              {{ state_attr('climate.upstairs_hvac', 'hvac_action') == 'cooling' }}
+            availability: >-
+              {{ has_value('climate.upstairs_hvac') }}
+            icon: mdi:snowflake
+          - name: Downstairs HVAC heating
+            unique_id: downstairs_hvac_heating
+            device_class: running
+            state: >-
+              {{ state_attr('climate.downstairs_hvac', 'hvac_action')
+                 in ['heating', 'preheating'] }}
+            availability: >-
+              {{ has_value('climate.downstairs_hvac') }}
+            icon: mdi:fire
+          - name: Downstairs HVAC cooling
+            unique_id: downstairs_hvac_cooling
+            device_class: running
+            state: >-
+              {{ state_attr('climate.downstairs_hvac', 'hvac_action') == 'cooling' }}
+            availability: >-
+              {{ has_value('climate.downstairs_hvac') }}
+            icon: mdi:snowflake
