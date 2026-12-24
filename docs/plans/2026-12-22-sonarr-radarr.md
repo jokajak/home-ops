@@ -26,9 +26,9 @@ the Jellyfin library. They can also take qBittorrent's completed downloads.
   component. With the library in Postgres it holds only `config.xml` and the poster
   cache, so there is no SQLite to keep off NFS and the pods are not pinned to a node.
 - **Identity 1000:100**, the one MeTube already writes into the media share with.
-- **Login always required.** Behind the ingress every request comes from a cluster
-  address, so "disabled for local addresses" would turn the login off. Only
-  `AUTH__REQUIRED` is set by env. The method is left for the first-run screen,
+- **Login.** Radarr signs in through Authentik and always requires it. Sonarr uses
+  "disabled for local addresses", which behind the ingress means no prompt at all,
+  until its v5 OIDC is stable (see below). Sonarr's method is left for the first-run screen,
   which is where the user gets created; setting `AUTH__METHOD=Forms` by env (as the
   first version did) skips that screen and leaves a login page with no user.
 - **Sonarr pinned to v4.** v5 is still a pre-release upstream. Renovate will raise a
@@ -46,8 +46,10 @@ down here rather than automated.
    library folders and to the rips folder (Manual Import deletes the source after a
    move). Files the Mac rip script creates are owned by whatever user its share
    connection uses.
-3. **Create the login.** Open `radarr.${SECRET_DOMAIN}` and `sonarr.${SECRET_DOMAIN}`
-   and set a username and password on the first-run screen.
+3. **Create the login.** Radarr signs in through Authentik (see "Radarr sign-in
+   through Authentik" below). For Sonarr, open `sonarr.${SECRET_DOMAIN}` and set a
+   username and password on the first-run screen once; after that it does not ask
+   again from the LAN.
 4. **Root folders.** In each app, Settings > Media Management > Root Folders, add the
    library folders under `/media` that Jellyfin's Movies and Shows libraries point at.
    Set the naming format there too.
@@ -59,6 +61,33 @@ down here rather than automated.
    `/media`, pick "Move", and confirm the matches.
 7. **Indexers (optional).** Only needed for searching; add them directly or via
    Prowlarr later.
+
+## Radarr sign-in through Authentik (2026-12-24)
+
+Radarr has native OIDC from 7.0.3 (stable since Nov 2026). The Authentik provider and
+application are in `terraform/authentik/application_radarr.tf`; Radarr's side is env
+in its HelmRelease plus the `radarr-oidc` ExternalSecret.
+
+- **One user.** Radarr admits exactly one OIDC user, matched against the token's
+  subject. The provider sets the subject to the user's email, and the address comes
+  from the Bitwarden secure note `servarr oidc user` (field `user_email`), which
+  terraform creates with a `replace-me` sentinel and then leaves alone.
+- **Fallback.** If any OIDC value is missing Radarr falls back to Forms. To get back in
+  without Authentik, remove `RADARR__AUTH__METHOD` and the OIDC env.
+- **Sonarr is not included.** Its native OIDC exists only in v5, which is still a
+  pre-release upstream. Until v5 is stable, Sonarr stays on v4 with
+  `SONARR__AUTH__REQUIRED=DisabledForLocalAddresses`. Behind ingress-nginx every
+  request looks local, so there is no login prompt at all, and the `internal`
+  ingress class (LAN only) is the boundary. Revisit when v5 goes stable.
+
+Owner steps:
+
+1. `tofu apply` in `terraform/bitwarden`, then edit the `servarr oidc user` note and
+   replace `replace-me` with the email on your Authentik user.
+2. `tofu apply` in `terraform/authentik` (creates `authentik-client-radarr` in
+   Bitwarden and the Radarr provider and application).
+3. Merge. Radarr restarts with the new secret and its login page sends you to
+   Authentik.
 
 ## Switch to the shared Postgres (2026-12-24)
 

@@ -1011,6 +1011,31 @@ resource "bitwarden_item_login" "radarr_pgcreds" {
 }
 
 ################################################################################
+# servarr oidc user
+################################################################################
+# The one Authentik user Radarr (and Sonarr, once it has OIDC) lets in, matched
+# against the OIDC subject, which application_radarr.tf sets to the user's
+# email. Not generated: the owner replaces the sentinel with their Authentik
+# email once, and terraform leaves the field alone after that. Kept out of the
+# repo because it is a personal address.
+resource "bitwarden_item_secure_note" "servarr_oidc_user" {
+  organization_id = var.terraform_organization
+  collection_ids  = [var.collection_id]
+
+  name  = "servarr oidc user"
+  notes = "Replace the sentinel with your Authentik email (the address on your Authentik user)."
+
+  field {
+    name = "user_email"
+    text = "replace-me"
+  }
+
+  lifecycle {
+    ignore_changes = [field]
+  }
+}
+
+################################################################################
 # mygarage credentials
 ################################################################################
 # Signs MyGarage's session JWTs and encrypts the settings rows it marks
