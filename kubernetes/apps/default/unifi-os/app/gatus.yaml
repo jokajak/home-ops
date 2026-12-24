@@ -2,15 +2,15 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: "${APP:=unifi}-gatus-ep"
+  name: "${APP:=unifi-os}-gatus-ep"
   labels:
     gatus.io/enabled: "true"
 data:
   config.yaml: |
     endpoints:
-      - name: "${APP:=unifi}"
+      - name: unifi
         group: internal
-        url: "https://${APP:=unifi}.${SECRET_DOMAIN:=internal}/manage/account/login"
+        url: "https://unifi.${SECRET_DOMAIN:=internal}/"
         interval: 1m
         client:
           insecure: true
