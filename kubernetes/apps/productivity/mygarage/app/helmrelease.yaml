@@ -48,8 +48,9 @@ spec:
         containers:
           app:
             image:
-              repository: ghcr.io/homelabforge/mygarage
-              tag: 3.12.1
+              repository: ghcr.io/jokajak/mygarage
+              tag: latest
+              pullPolicy: Always
             env:
               # The app's own `timezone` config field is vestigial (nothing
               # reads it); display timezone is a Settings-UI value in the
@@ -123,7 +124,7 @@ spec:
       # versions ignore the malformed value and warn, but there is no reason to
       # hand the app a variable it has to defend against.
       enableServiceLinks: false
-      # ghcr.io/homelabforge/mygarage publishes no arm64 image
+      # The fork publishes linux/amd64, matching the upstream image.
       nodeSelector:
         kubernetes.io/arch: amd64
       # the image runs rootless as uid 1000 with no internal remapping, so the
