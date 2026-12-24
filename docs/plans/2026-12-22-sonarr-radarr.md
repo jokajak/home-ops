@@ -46,8 +46,9 @@ down here rather than automated.
    library folders and to the rips folder (Manual Import deletes the source after a
    move). Files the Mac rip script creates are owned by whatever user its share
    connection uses.
-3. **Create the login.** Open `radarr.${SECRET_DOMAIN}` and `sonarr.${SECRET_DOMAIN}`
-   and set a username and password on the first-run screen.
+3. **Create the login.** Radarr signs in through Authentik (see "Radarr sign-in
+   through Authentik" below). For Sonarr, open `sonarr.${SECRET_DOMAIN}` and set a
+   username and password on the first-run screen.
 4. **Root folders.** In each app, Settings > Media Management > Root Folders, add the
    library folders under `/media` that Jellyfin's Movies and Shows libraries point at.
    Set the naming format there too.
@@ -59,6 +60,30 @@ down here rather than automated.
    `/media`, pick "Move", and confirm the matches.
 7. **Indexers (optional).** Only needed for searching; add them directly or via
    Prowlarr later.
+
+## Radarr sign-in through Authentik (2026-12-24)
+
+Radarr has native OIDC from 7.0.3 (stable since Nov 2026). The Authentik provider and
+application are in `terraform/authentik/application_radarr.tf`; Radarr's side is env
+in its HelmRelease plus the `radarr-oidc` ExternalSecret.
+
+- **One user.** Radarr admits exactly one OIDC user, matched against the token's
+  subject. The provider sets the subject to the user's email, and the address comes
+  from the Bitwarden secure note `servarr oidc user` (field `user_email`), which
+  terraform creates with a `replace-me` sentinel and then leaves alone.
+- **Fallback.** If any OIDC value is missing Radarr falls back to Forms. To get back in
+  without Authentik, remove `RADARR__AUTH__METHOD` and the OIDC env.
+- **Sonarr is not included.** Its native OIDC exists only in v5, which is still a
+  pre-release upstream; Sonarr stays pinned to v4 with its own login.
+
+Owner steps:
+
+1. `tofu apply` in `terraform/bitwarden`, then edit the `servarr oidc user` note and
+   replace `replace-me` with the email on your Authentik user.
+2. `tofu apply` in `terraform/authentik` (creates `authentik-client-radarr` in
+   Bitwarden and the Radarr provider and application).
+3. Merge. Radarr restarts with the new secret and its login page sends you to
+   Authentik.
 
 ## Switch to the shared Postgres (2026-12-24)
 
