@@ -1011,6 +1011,34 @@ resource "bitwarden_item_login" "radarr_pgcreds" {
 }
 
 ################################################################################
+# seerr pgcreds
+################################################################################
+# Seerr's role on the SHARED database/postgres cluster, owning the `seerr`
+# database (users, requests, media cache). postgres-init reconciles the role
+# against this item on every start. Alphanumeric only, like the *arr roles:
+# nothing to gain from punctuation.
+resource "random_password" "seerr_pgpass" {
+  length  = 32
+  special = false
+}
+
+resource "bitwarden_item_login" "seerr_pgcreds" {
+  organization_id = var.terraform_organization
+  collection_ids  = [var.collection_id]
+
+  name     = "seerr pgcreds"
+  username = "seerr"
+  password = random_password.seerr_pgpass.result
+
+  notes = "Seerr's role on the shared database/postgres cluster"
+
+  field {
+    name    = "terraform"
+    boolean = true
+  }
+}
+
+################################################################################
 # servarr oidc user
 ################################################################################
 # The one Authentik user Radarr (and Sonarr, once it has OIDC) lets in, matched
