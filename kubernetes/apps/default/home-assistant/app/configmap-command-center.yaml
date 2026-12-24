@@ -506,7 +506,7 @@ data:
                 use_template_color_for_title: false
                 use_template_color_for_secondary: false
                 secondary: >-
-                  {{ state_attr('climate.playroom_ac', 'current_temperature') }} °F
+                  {{ states('sensor.playroom_meter_4283_temperature', with_unit=True) }} · {{ states('sensor.playroom_meter_4283_humidity', with_unit=True) }}
                 tap_action:
                   action: navigate
                   navigation_path: "#playroom"
