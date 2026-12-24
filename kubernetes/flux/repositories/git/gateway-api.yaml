@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/source.toolkit.fluxcd.io/gitrepository_v1.json
+# Upstream Gateway API CRDs (standard channel), for Cilium's Gateway API
+# support. Pinned to the release Cilium 1.20.6 supports; Renovate tracks the
+# tag. See docs/plans/2026-02-08-cilium-gateway-api-migration.md, Phase 1.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: gateway-api
+  namespace: flux-system
+spec:
+  interval: 2h
+  url: "https://github.com/kubernetes-sigs/gateway-api.git"
+  ref:
+    tag: "v1.6.3"
+  ignore: |
+    # exclude all, then re-include config/crd/standard one level at a time:
+    # gitignore cannot re-include a path whose parent directory is excluded.
+    /*
+    !/config/
+    /config/*
+    !/config/crd/
+    /config/crd/*
+    !/config/crd/standard/
