@@ -99,7 +99,7 @@
             "uid": "home-assistant"
           },
           "refId": "A",
-          "expr": "max(last_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"upstairs_hvac\"}[6h]))",
+          "expr": "max(last_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"upstairs_hvac\"}[6h]) and (tlast_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"upstairs_hvac\"}[6h]) == scalar(max(tlast_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"upstairs_hvac\"}[6h])))))",
           "legendFormat": "Upstairs",
           "editorMode": "code",
           "instant": true,
@@ -155,7 +155,7 @@
             "uid": "home-assistant"
           },
           "refId": "A",
-          "expr": "max(last_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"downstairs_hvac\"}[6h]))",
+          "expr": "max(last_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"downstairs_hvac\"}[6h]) and (tlast_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"downstairs_hvac\"}[6h]) == scalar(max(tlast_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"downstairs_hvac\"}[6h])))))",
           "legendFormat": "Downstairs",
           "editorMode": "code",
           "instant": true,
@@ -311,7 +311,7 @@
             "uid": "home-assistant"
           },
           "refId": "B",
-          "expr": "max(last_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"upstairs_hvac\"}[6h]))",
+          "expr": "max(last_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"upstairs_hvac\"}[6h]) and (tlast_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"upstairs_hvac\"}[6h]) == scalar(max(tlast_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"upstairs_hvac\"}[6h])))))",
           "legendFormat": "Upstairs",
           "editorMode": "code",
           "range": true
@@ -322,7 +322,7 @@
             "uid": "home-assistant"
           },
           "refId": "C",
-          "expr": "max(last_over_time(homeassistant_temperature{domain=\"climate\", entity_id=\"upstairs_hvac\"}[6h]))",
+          "expr": "max(last_over_time(homeassistant_temperature{domain=\"climate\", entity_id=\"upstairs_hvac\"}[6h]) and (tlast_over_time(homeassistant_temperature{domain=\"climate\", entity_id=\"upstairs_hvac\"}[6h]) == scalar(max(tlast_over_time(homeassistant_temperature{domain=\"climate\", entity_id=\"upstairs_hvac\"}[6h])))))",
           "legendFormat": "Upstairs setpoint",
           "editorMode": "code",
           "range": true
@@ -333,7 +333,7 @@
             "uid": "home-assistant"
           },
           "refId": "D",
-          "expr": "max(last_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"downstairs_hvac\"}[6h]))",
+          "expr": "max(last_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"downstairs_hvac\"}[6h]) and (tlast_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"downstairs_hvac\"}[6h]) == scalar(max(tlast_over_time(homeassistant_current_temperature{domain=\"climate\", entity_id=\"downstairs_hvac\"}[6h])))))",
           "legendFormat": "Downstairs",
           "editorMode": "code",
           "range": true
@@ -344,7 +344,7 @@
             "uid": "home-assistant"
           },
           "refId": "E",
-          "expr": "max(last_over_time(homeassistant_temperature{domain=\"climate\", entity_id=\"downstairs_hvac\"}[6h]))",
+          "expr": "max(last_over_time(homeassistant_temperature{domain=\"climate\", entity_id=\"downstairs_hvac\"}[6h]) and (tlast_over_time(homeassistant_temperature{domain=\"climate\", entity_id=\"downstairs_hvac\"}[6h]) == scalar(max(tlast_over_time(homeassistant_temperature{domain=\"climate\", entity_id=\"downstairs_hvac\"}[6h])))))",
           "legendFormat": "Downstairs setpoint",
           "editorMode": "code",
           "range": true

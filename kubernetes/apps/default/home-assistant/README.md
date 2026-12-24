@@ -284,7 +284,12 @@ homeassistant_value{entity_id="<area>_tv_power", source="HDMI 1"}
 Heating and cooling are tracked the same way, because a thermostat's `hvac_action` is a
 string. The `hvac` package ([`app/configmap-hvac.yaml`](./app/configmap-hvac.yaml)) turns it
 into `binary_sensor.<zone>_hvac_heating` and `binary_sensor.<zone>_hvac_cooling`, and the
-allowlist sends them with the glob `binary_sensor.*_hvac_*`. The Grafana **HVAC** dashboard
+allowlist sends them with the glob `binary_sensor.*_hvac_*`. `hvac_action` is also in the
+integration's `tags_attributes`, so every thermostat sample carries it as a label, for ad-hoc
+queries like `homeassistant_current_temperature{hvac_action="heating"}`. That splits one
+thermostat into a series per action; the dashboard's thermostat queries keep only the series
+written most recently (`tlast_over_time`) so a stale action's last value isn't picked up. Use
+the on/off sensors, not the label, for time spent heating or cooling. The Grafana **HVAC** dashboard
 (folder *Home Assistant*, source
 [`grafana/app/dashboards/hvac.json`](../../observability/grafana/app/dashboards/hvac.json))
 charts them next to each thermostat's `current_temperature` and setpoint and the outdoor
