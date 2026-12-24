@@ -30,18 +30,17 @@ shared media tree.
   directories at 2775 and files at 664. Writers join with `supplementalGroups: [65537]`,
   as qBittorrent already does with its NAS group. Who can write lives in this repo;
   the NAS holds only the group on the folders.
-  - **Writers:** Sonarr, Radarr, MeTube, and `josh` over SMB.
-  - **Group write survives new folders:** Sonarr and Radarr start under `umask 0002`
-    (their image has no UMASK setting), MeTube sets `UMASK=002`, and setgid keeps the
-    group.
+  - **Writers:** Sonarr, Radarr, MeTube, Jellyfin (artwork, NFO and trickplay next to
+    the media), and `josh` over SMB.
+  - **Group write survives new folders:** Sonarr, Radarr and Jellyfin start under
+    `umask 0002` (their images have no UMASK setting), MeTube sets `UMASK=002`, and
+    setgid keeps the group.
 - **Books has one writer.** `books` is owned by UID 1026, the NAS account Calibre
   already runs as, at 755/644. Calibre now mounts only `books`, at the same path as
   before, instead of the whole media export.
-- **Jellyfin can't write.** It runs as 568:568 instead of root and mounts the media
-  share `readOnly: true`, which the node enforces whatever the NAS allows. It reads
-  through the folders' "other" bits. Its config PV is in-tree NFS, so its NAS folder is
-  chowned to 568 once; the transcode claim is `nfs-csi`, so fsGroup covers it and the
-  root `chown` init container is gone.
+- **Jellyfin runs as 568:568** instead of root. Its config PV is in-tree NFS, so its NAS
+  folder is chowned to 568 once; the transcode claim is `nfs-csi`, so fsGroup covers it
+  and the root `chown` init container is gone.
 - **Root squash stays off** on the NFS rule. kubelet's fsGroup chown on every `nfs-csi`
   claim depends on root reaching the NAS as root. Revisiting that is a separate change.
 
@@ -49,8 +48,8 @@ shared media tree.
 
 - The downloads tree (`torrents` on the data export) keeps qBittorrent's 2000:2000 with
   `umask 022`; Sonarr and Radarr only read it.
-- Sonarr, Radarr and MeTube still share 1000:100, so they can write each other's media
-  folders and `music`. Splitting them is possible later with one more NAS group each.
+- Sonarr, Radarr, MeTube and Jellyfin all write the media folders, including `music`,
+  through the one group. Splitting them is possible later with one more NAS group each.
 - Calibre runs as the UID of an account in DSM's administrators group. Over NFS only file
   ownership counts, but a dedicated UID would be cleaner.
 
@@ -94,10 +93,5 @@ the merge Jellyfin can't start until its config folder is chowned.
    are group `media-readers` with `drwxrwsr-x`, and `books` is `Halt8311` with
    `drwxr-xr-x`.
 
-5. **Jellyfin library settings.** With a read-only mount, Jellyfin can't save into media
-   folders. Under Dashboard > Libraries, each library should have "Save artwork into
-   media folders" off, no Nfo metadata saver ticked, and trickplay and chapter images not
-   saved next to the media.
-
-6. Optional: rename `media-readers` to `media-rw` in DSM. The GID stays 65537, so nothing
+5. Optional: rename `media-readers` to `media-rw` in DSM. The GID stays 65537, so nothing
    here changes.

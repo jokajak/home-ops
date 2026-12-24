@@ -25,12 +25,12 @@ spec:
   values:
     controllers:
       jellyfin:
-        # Non-root. The media share is mounted read-only below, so Jellyfin
-        # reads the library through the folders' "other" bits and can change
-        # nothing in it. fsGroup takes care of the nfs-csi transcode claim; the
-        # static config PV is in-tree NFS, which ignores fsGroup, so its folder
-        # on the NAS is owned by 568:568 (docs/plans/2026-12-24-nas-media-permissions.md).
-        # No render/video supplementalGroups: the pod has no GPU device.
+        # Non-root. Jellyfin writes artwork, NFO and trickplay files into the
+        # library through the NAS media group (65537), like Sonarr and Radarr.
+        # fsGroup takes care of the nfs-csi transcode claim; the static config
+        # PV is in-tree NFS, which ignores fsGroup, so its folder on the NAS is
+        # owned by 568:568 (docs/plans/2026-12-24-nas-media-permissions.md).
+        # No render/video groups: the pod has no GPU device.
         pod:
           securityContext:
             runAsNonRoot: true
@@ -38,11 +38,19 @@ spec:
             runAsGroup: 568
             fsGroup: 568
             fsGroupChangePolicy: OnRootMismatch
+            supplementalGroups:
+              - 65537 # NAS media-readers: write on the media library
         containers:
           main:
             image:
               repository: jellyfin/jellyfin
               tag: 10.11.11
+            # The image has no UMASK setting, so set 0002 before its entrypoint:
+            # what Jellyfin writes into the library stays group-writable.
+            command:
+              - /bin/sh
+              - -c
+              - umask 0002 && exec /jellyfin/jellyfin
             env:
               # The writable emptyDir below, owned by fsGroup, rather than the
               # image's /cache.
@@ -116,7 +124,7 @@ spec:
         existingClaim: nfs-media
         globalMounts:
           - path: /media
-            readOnly: true
+            readOnly: false
       transcode:
         enabled: true
         existingClaim: jellyfin-transcode
