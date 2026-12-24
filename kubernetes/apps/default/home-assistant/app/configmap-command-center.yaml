@@ -242,7 +242,7 @@ data:
                 use_template_color_for_title: false
                 use_template_color_for_secondary: false
                 secondary: >-
-                  {{ states('sensor.downstairs_zone_1_temperature', with_unit=True) }} · {{ states('sensor.downstairs_zone_1_humidity', with_unit=True) }}
+                  {{ states('sensor.kitchen_bthome_sensor_f11f_temperature', with_unit=True) }} · {{ states('sensor.kitchen_bthome_sensor_f11f_humidity', with_unit=True) }}
                 tap_action:
                   action: navigate
                   navigation_path: "#kitchen"
@@ -1040,14 +1040,14 @@ data:
                         hold_action:
                           action: more-info
                       - type: tile
-                        entity: sensor.downstairs_zone_1_temperature
+                        entity: sensor.kitchen_bthome_sensor_f11f_temperature
                         name: Temperature
                         tap_action:
                           action: more-info
                         hold_action:
                           action: more-info
                       - type: tile
-                        entity: sensor.downstairs_zone_1_humidity
+                        entity: sensor.kitchen_bthome_sensor_f11f_humidity
                         name: Humidity
                         tap_action:
                           action: more-info
