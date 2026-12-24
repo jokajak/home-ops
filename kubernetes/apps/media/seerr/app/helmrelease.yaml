@@ -1,0 +1,161 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app seerr
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 3.7.3
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  # Seerr (Jellyseerr and Overseerr merged into it in 2026): the household
+  # signs in with their Jellyfin accounts and asks for movies and shows, and
+  # approved requests go to Radarr and Sonarr. Seerr has its own user and
+  # permission model, so nobody but the owner needs the Radarr/Sonarr UIs.
+  # Settings that live in the UI (Jellyfin, Radarr, Sonarr connections, user
+  # import, permissions) are owner steps: see docs/plans/2026-12-24-seerr.md.
+  values:
+    controllers:
+      seerr:
+        # RWO config claim, so the old pod has to go before the new one mounts it.
+        strategy: Recreate
+        annotations:
+          # restart when the Bitwarden-backed DB credential changes
+          reloader.stakater.com/auto: "true"
+        initContainers:
+          # Creates the role and the database on the shared cluster, and
+          # re-syncs the role's password on every start.
+          init-db:
+            image:
+              repository: ghcr.io/home-operations/postgres-init
+              tag: 18.7
+            envFrom:
+              - secretRef:
+                  name: seerr-pg-secret
+        containers:
+          app:
+            image:
+              repository: ghcr.io/seerr-team/seerr
+              tag: v3.5.2
+            env:
+              TZ: "${TIMEZONE:=US}"
+              PORT: &port 5055
+              LOG_LEVEL: info
+              # Users, requests and the media cache on the shared CNPG cluster.
+              # User and password come from seerr-pg-secret (envFrom below).
+              DB_TYPE: postgres
+              DB_HOST: postgres-rw.database.svc.cluster.local
+              DB_PORT: "5432"
+              DB_NAME: seerr
+              # TLS without verifying CNPG's self-signed server certificate,
+              # the same choice Outline makes (see its externalsecret.yaml).
+              DB_USE_SSL: "true"
+              DB_SSL_REJECT_UNAUTHORIZED: "false"
+            envFrom:
+              - secretRef:
+                  name: seerr-pg-secret
+            probes:
+              # Same endpoint upstream's own chart probes. It answers before
+              # the setup wizard has run, so a fresh install is ready.
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/settings/public
+                    port: *port
+                  initialDelaySeconds: 0
+                  periodSeconds: 15
+                  timeoutSeconds: 3
+                  failureThreshold: 3
+              readiness: *probes
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/settings/public
+                    port: *port
+                  periodSeconds: 5
+                  timeoutSeconds: 3
+                  # Migrations on first start against an empty database.
+                  failureThreshold: 60
+            resources:
+              requests:
+                cpu: 20m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              # Upstream's chart leaves the root filesystem writable: Next.js
+              # writes its image cache under /app/.next at runtime.
+              readOnlyRootFilesystem: false
+              capabilities:
+                drop:
+                  - ALL
+
+    defaultPodOptions:
+      securityContext:
+        # The image's own `node` user. Seerr touches no shared media, so it
+        # keeps its own identity instead of the 1000:100 the *arrs use.
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+
+    service:
+      app:
+        controller: *app
+        ports:
+          http:
+            port: *port
+
+    ingress:
+      app:
+        # LAN only, like Radarr and Sonarr. Jellyfin itself is on the external
+        # class; moving this one there too is a separate decision.
+        className: internal
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Requests
+          gethomepage.dev/description: Ask for movies and shows (sign in with Jellyfin)
+          gethomepage.dev/group: Media
+          gethomepage.dev/icon: jellyseerr.svg
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=seerr
+        hosts:
+          - host: &host "requests.${SECRET_DOMAIN:=internal}"
+            paths:
+              - path: /
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts:
+              - *host
+
+    persistence:
+      config:
+        existingClaim: seerr-config-nfs
+        globalMounts:
+          - path: /app/config
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

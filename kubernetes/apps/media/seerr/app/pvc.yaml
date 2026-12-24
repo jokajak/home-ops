@@ -1,0 +1,20 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.26.1-standalone-strict/persistentvolumeclaim-v1.json
+# Seerr's users, requests and media cache live in the shared Postgres (DB_TYPE=postgres),
+# so this claim only holds settings.json and logs. No SQLite here, so NFS is fine and
+# the pod is not pinned to a node.
+#
+# settings.json carries the Jellyfin, Radarr and Sonarr API keys and the session
+# secret. Losing it means redoing the setup wizard, so VolSync backs it up hourly.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: seerr-config-nfs
+  labels:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: nfs-csi
+  resources:
+    requests:
+      storage: 1Gi
