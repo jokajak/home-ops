@@ -95,8 +95,8 @@ Where that doesn't match the model yet:
 
 A Fire HD 10 in landscape runs [Fully Kiosk Browser](https://www.fully-kiosk.com) pointed at
 the **Command Center** dashboard. It has two views, switched with HA's tabs: **Calendar**
-(`/command-center/home`, the start page) shows the family calendars as a rolling two weeks
-(this week from Sunday, and next), and **House** (`/command-center/house`) has one card per
+(`/command-center/home`, the start page) shows the family calendars as a rolling three weeks
+(this week from Sunday, and the next two), and **House** (`/command-center/house`) has one card per
 room and All lights off. Both share the time, date and a badge row (weather, lights on,
 washer, distiller).
 
