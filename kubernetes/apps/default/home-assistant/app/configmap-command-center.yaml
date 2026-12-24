@@ -73,7 +73,7 @@ data:
   #
   # Sized for a Fire HD 10 in landscape: 1920x1200 at a device pixel ratio of
   # 1.5 is a 1280x800 CSS viewport. Two views, switched with HA's own tabs:
-  #   - Calendar (path "home", the tablet's start page): a rolling two weeks.
+  #   - Calendar (path "home", the tablet's start page): a rolling three weeks.
   #   - House (path "house"): one card per room; tap a room for a pop-up
   #     of its devices. All lights off sits with the rooms.
   # Both share one header (time and date) and one badge row (weather, lights
@@ -167,9 +167,9 @@ data:
           - type: grid
             column_span: 3
             cards:
-              # Family calendars as a rolling two weeks: this week (from
-              # Sunday) and next, so the days ahead show without scrolling
-              # past old weeks. week-planner-card (HACS) because the core
+              # Family calendars as a rolling three weeks: this week (from
+              # Sunday) and the next two, so the days ahead show without
+              # scrolling past old weeks. week-planner-card (HACS) because the core
               # calendar card's month view always shows the whole month.
               # Entity ids are generic (calendar.panel_N, renamed in HA; see
               # docs/home-assistant-entity-naming.md) so the calendars' names
@@ -178,7 +178,7 @@ data:
               # choice. To add a calendar, rename it to the next panel_N in
               # HA and add an entry here.
               - type: custom:week-planner-card
-                days: 14
+                days: 21
                 startingDay: sunday
                 compact: true
                 timeFormat: "h:mm a"
