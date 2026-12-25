@@ -1039,6 +1039,102 @@ resource "bitwarden_item_login" "prowlarr_pgcreds" {
 }
 
 ################################################################################
+# prowlarr credentials
+################################################################################
+# Prowlarr's own UI login. Prowlarr has no environment setting for its user, so
+# nothing in the cluster reads this item: the owner types it into Prowlarr's
+# first-run screen once (docs/plans/2026-12-25-prowlarr.md). Kept here so the
+# login is generated and recorded like every other admin login.
+resource "random_password" "prowlarr_admin_password" {
+  length  = 32
+  special = false
+}
+
+resource "bitwarden_item_login" "prowlarr" {
+  organization_id = var.terraform_organization
+  collection_ids  = [var.collection_id]
+
+  name     = "prowlarr credentials"
+  username = "admin"
+  password = random_password.prowlarr_admin_password.result
+
+  uri {
+    value = "https://prowlarr.${local.domain}"
+    match = "host"
+  }
+
+  notes = "Prowlarr UI login, entered by hand on the first-run screen"
+
+  field {
+    name    = "terraform managed"
+    boolean = true
+  }
+}
+
+################################################################################
+# sonarr credentials
+################################################################################
+# Sonarr's own UI login. Like Prowlarr, Sonarr keeps its user in its database
+# with no environment setting, so the owner types this into the first-run
+# screen once (docs/plans/2026-12-22-sonarr-radarr.md).
+resource "random_password" "sonarr_admin_password" {
+  length  = 32
+  special = false
+}
+
+resource "bitwarden_item_login" "sonarr" {
+  organization_id = var.terraform_organization
+  collection_ids  = [var.collection_id]
+
+  name     = "sonarr credentials"
+  username = "admin"
+  password = random_password.sonarr_admin_password.result
+
+  uri {
+    value = "https://sonarr.${local.domain}"
+    match = "host"
+  }
+
+  notes = "Sonarr UI login, entered by hand on the first-run screen"
+
+  field {
+    name    = "terraform managed"
+    boolean = true
+  }
+}
+
+################################################################################
+# radarr credentials
+################################################################################
+# Radarr's own UI login, same as Sonarr's: typed into the first-run screen once
+# (docs/plans/2026-12-22-sonarr-radarr.md).
+resource "random_password" "radarr_admin_password" {
+  length  = 32
+  special = false
+}
+
+resource "bitwarden_item_login" "radarr" {
+  organization_id = var.terraform_organization
+  collection_ids  = [var.collection_id]
+
+  name     = "radarr credentials"
+  username = "admin"
+  password = random_password.radarr_admin_password.result
+
+  uri {
+    value = "https://radarr.${local.domain}"
+    match = "host"
+  }
+
+  notes = "Radarr UI login, entered by hand on the first-run screen"
+
+  field {
+    name    = "terraform managed"
+    boolean = true
+  }
+}
+
+################################################################################
 # vpn-proxy credentials
 ################################################################################
 # Login for the HTTP proxy that qBittorrent's Gluetun container serves on port
@@ -1093,31 +1189,6 @@ resource "bitwarden_item_login" "seerr_pgcreds" {
   field {
     name    = "terraform"
     boolean = true
-  }
-}
-
-################################################################################
-# servarr oidc user
-################################################################################
-# The one Authentik user Radarr (and Sonarr, once it has OIDC) lets in, matched
-# against the OIDC subject, which application_radarr.tf sets to the user's
-# email. Not generated: the owner replaces the sentinel with their Authentik
-# email once, and terraform leaves the field alone after that. Kept out of the
-# repo because it is a personal address.
-resource "bitwarden_item_secure_note" "servarr_oidc_user" {
-  organization_id = var.terraform_organization
-  collection_ids  = [var.collection_id]
-
-  name  = "servarr oidc user"
-  notes = "Replace the sentinel with your Authentik email (the address on your Authentik user)."
-
-  field {
-    name = "user_email"
-    text = "replace-me"
-  }
-
-  lifecycle {
-    ignore_changes = [field]
   }
 }
 
