@@ -14,6 +14,7 @@ resources:
   - ./configmap-hvac.yaml
   - ./configmap-home-dashboard.yaml
   - ./configmap-command-center.yaml
+  - ./configmap-house-plan.sops.yaml
   - ./configmap-influxdb.sops.yaml
   - ./externalsecret.yaml
   - ./database

@@ -37,6 +37,18 @@ data:
           show_in_sidebar: true
           require_admin: false
 
+    # Which floor the Floor plan view shows. Shared by everything that opens the
+    # dashboard, so switching floors on a phone switches the tablet too. The
+    # options must match the floor names in house-plan.yaml.
+    input_select:
+      command_center_floor:
+        name: Command Center floor
+        icon: mdi:layers
+        options:
+          - First floor
+          - Second floor
+          - Basement
+
     # Model entity for the panel's "lights on" badge: how many of the house's
     # indoor lights are on. Keep this list in step with the dashboard's
     # "All lights off" button.
@@ -72,12 +84,15 @@ data:
   # Mounted at /config/dashboards/command-center.yaml.
   #
   # Sized for a Fire HD 10 in landscape: 1920x1200 at a device pixel ratio of
-  # 1.5 is a 1280x800 CSS viewport. Two views, switched with HA's own tabs:
+  # 1.5 is a 1280x800 CSS viewport. Three views, switched with HA's own tabs:
   #   - Calendar (path "home", the tablet's start page): a rolling three weeks.
   #   - House (path "house"): one card per room; tap a room for a pop-up
   #     of its devices. All lights off sits with the rooms.
-  # Both share one header (time and date) and one badge row (weather, lights
-  # on, washer, distiller), written once with YAML anchors.
+  #   - Floor plan (path "floor-plan"): the house in isometric view, one floor
+  #     at a time; tap a room for the same pop-up.
+  # All share one header (time and date) and one badge row (weather, lights
+  # on, washer, distiller), written once with YAML anchors, as are the pop-ups
+  # on House and Floor plan.
   #
   # Each section spans all three columns, so its grid is 36 columns wide and
   # columns: 9 gives four cards per row.
@@ -213,8 +228,6 @@ data:
       # indicators. Light and outlet indicators toggle; the rest open the
       # more-info dialog. Tapping the card opens the room's Bubble pop-up with
       # every device in it.
-      #
-      # A floor-plan view with a floor switcher is the longer-term idea.
       - title: House
         path: house
         icon: mdi:home-lightbulb
@@ -969,8 +982,9 @@ data:
           # --- Pop-ups -----------------------------------------------------------
           # Bubble pop-ups render nothing in place; they only need to be on the
           # view. A room's devices are listed by hand: add a tile here when a
-          # device joins the room.
-          - type: grid
+          # device joins the room. The Floor plan view reuses this section.
+          - &room_popups
+            type: grid
             column_span: 3
             cards:
               # The downstairs thermostat's area is Kitchen in HA, so it lives here.
@@ -2037,3 +2051,23 @@ data:
                           action: more-info
                         hold_action:
                           action: more-info
+
+      # === Floor plan =========================================================
+      # The house in isometric view: a floor switcher on the left, the chosen
+      # floor on the right. Tapping a room opens its pop-up from the House view,
+      # and a room is lit up while its main lights are on. Built-in cards only.
+      #
+      # This repo is public, so the plan itself (drawings, room names, tap areas)
+      # is in house-plan.yaml, from the SOPS-encrypted
+      # configmap-house-plan.sops.yaml. Home Assistant can't load any of this
+      # dashboard if that file is missing.
+      - title: Floor plan
+        path: floor-plan
+        icon: mdi:floor-plan
+        type: sections
+        max_columns: 3
+        header: *panel_header
+        badges: *panel_badges
+        sections:
+          - !include house-plan.yaml
+          - *room_popups
