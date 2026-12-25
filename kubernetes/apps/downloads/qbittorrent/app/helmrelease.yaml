@@ -23,7 +23,7 @@ spec:
         # For cutover from the shared gateway, see the VPN migration plan.
         strategy: Recreate
         annotations:
-          secret.reloader.stakater.com/reload: qbittorrent-vpn
+          secret.reloader.stakater.com/reload: qbittorrent-vpn,qbittorrent-proxy
           configmap.reloader.stakater.com/reload: qbittorrent-dns
 
         pod:
@@ -71,6 +71,14 @@ spec:
                 # may use IPv6 only inside the tunnel (or loopback).
                 ip6tables -t mangle -C OUTPUT ! -o wg0 -m owner --uid-owner 2000 ! -d ::1 -j DROP 2>/dev/null ||
                   ip6tables -t mangle -A OUTPUT ! -o wg0 -m owner --uid-owner 2000 ! -d ::1 -j DROP
+                # Gluetun's HTTP proxy (8888) answers pods only. Nothing from
+                # the LAN, the nodes or the tunnel side reaches it, whatever
+                # Gluetun's own input rules say. Clients still need the proxy
+                # login (qbittorrent-proxy).
+                iptables -t mangle -C PREROUTING -p tcp --dport 8888 ! -s 10.42.0.0/16 -j DROP 2>/dev/null ||
+                  iptables -t mangle -A PREROUTING -p tcp --dport 8888 ! -s 10.42.0.0/16 -j DROP
+                ip6tables -t mangle -C PREROUTING -p tcp --dport 8888 -j DROP 2>/dev/null ||
+                  ip6tables -t mangle -A PREROUTING -p tcp --dport 8888 -j DROP
             securityContext:
               capabilities:
                 add: [NET_ADMIN]
@@ -105,8 +113,19 @@ spec:
               DNS_KEEP_NAMESERVER: "on"
               DNS_SERVER: "off"
               HTTP_CONTROL_SERVER_ADDRESS: "127.0.0.1:8000"
+              # HTTP proxy for the apps that talk to indexers (Prowlarr, and
+              # Sonarr/Radarr if their own proxy setting is turned on). It runs
+              # inside Gluetun, so its traffic leaves through wg0 under Gluetun's
+              # kill switch, and it shares this pod's one WireGuard session: no
+              # extra VPN slot. Its login comes from qbittorrent-proxy; the
+              # vpn-egress-guard init container keeps it to pod addresses.
+              # qBittorrent's own uid-2000 guard is unaffected (Gluetun runs as
+              # root). Downside: when this pod is down, so is indexer access.
+              HTTPPROXY: "on"
+              HTTPPROXY_LISTENING_ADDRESS: ":8888"
+              HTTPPROXY_STEALTH: "on"
               FIREWALL_ENABLED_DISABLING_IT_SHOOTS_YOU_IN_YOUR_FOOT: "on"
-              FIREWALL_INPUT_PORTS: "8080"
+              FIREWALL_INPUT_PORTS: "8080,8888"
               # Cluster overlays only. Public DNS is sent through wg0.
               FIREWALL_OUTBOUND_SUBNETS: "10.42.0.0/16,10.43.0.0/16"
               HEALTH_VPN_DURATION_INITIAL: 30s
@@ -114,6 +133,11 @@ spec:
             envFrom:
               - secretRef:
                   name: qbittorrent-vpn
+              # HTTPPROXY_USER / HTTPPROXY_PASSWORD. Required on purpose: an
+              # unauthenticated proxy is worse than a pod that waits for the
+              # secret (run tofu apply in terraform/bitwarden before merging).
+              - secretRef:
+                  name: qbittorrent-proxy
             probes:
               startup:
                 enabled: true
@@ -195,6 +219,9 @@ spec:
         ports:
           http:
             port: *port
+          # Gluetun's HTTP proxy: qbittorrent.downloads.svc.cluster.local:8888.
+          proxy:
+            port: 8888
 
     ingress:
       app:
