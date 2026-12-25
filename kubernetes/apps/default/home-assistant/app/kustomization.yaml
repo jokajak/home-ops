@@ -18,3 +18,21 @@ resources:
   - ./externalsecret.yaml
   - ./database
   - ../../../../templates/gatus/guarded
+# These ConfigMaps are moving to the private home-configs repository. The
+# marker stops Flux deleting them when they leave this Kustomization. Flux reads
+# it from the live object, so it must already be in the cluster before the merge
+# that removes them here: docs/plans/2026-12-25-home-configs-private-repo.md.
+#
+# It is a patch rather than an edit to each file because the *.sops.yaml files
+# carry a checksum over their plain fields too.
+patches:
+  - target:
+      kind: ConfigMap
+      name: home-assistant-.*
+    patch: |
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: home-assistant
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled
