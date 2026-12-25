@@ -23,6 +23,10 @@ the Bitwarden item are therefore named for the repository, not for Home Assistan
   for its deploy key.
 - The key is read-only and does not expire, but it can read **everything** in the repository, for
   every app added later. The same goes for the token Forgejo uses for its copy.
+- The key is RSA 4096, and GitHub's RSA host key is the one pinned. After the NSA advisory of
+  December 2026, 256-bit curves such as Ed25519 are best avoided. GitHub does not accept
+  post-quantum (ML-DSA) keys yet, so RSA is the stopgap: replace it once GitHub does. The key
+  exchange is already a post-quantum hybrid on both sides.
 - GitHub is where edits happen. Forgejo keeps a private pull mirror, for the same reason as the
   August decision on this repository: it runs inside the cluster that Flux builds.
 - Home Assistant does not get a `dependsOn` on the new source, so trouble with the private
@@ -45,7 +49,7 @@ Owner steps, before the merge:
 1. Make the key pair, and add the public half to `home-configs` under Settings > Deploy keys,
    without write access:
    ```sh
-   ssh-keygen -t ed25519 -N "" -C flux-home-configs -f ./home-configs-flux
+   ssh-keygen -t rsa -b 4096 -N "" -C flux-home-configs -f ./home-configs-flux
    ```
 2. Save the whole private half in the notes of a Bitwarden secure note named
    `home-configs deploy key`, in the same organization and collection as the others. Then delete
