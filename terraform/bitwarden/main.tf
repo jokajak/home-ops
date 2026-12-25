@@ -1072,6 +1072,72 @@ resource "bitwarden_item_login" "prowlarr" {
 }
 
 ################################################################################
+# sonarr credentials
+################################################################################
+# Sonarr's own UI login. Like Prowlarr, Sonarr keeps its user in its database
+# with no environment setting, so the owner types this into the first-run
+# screen once (docs/plans/2026-12-22-sonarr-radarr.md). From the LAN Sonarr
+# skips the login (DisabledForLocalAddresses), but the user still has to exist.
+resource "random_password" "sonarr_admin_password" {
+  length  = 32
+  special = false
+}
+
+resource "bitwarden_item_login" "sonarr" {
+  organization_id = var.terraform_organization
+  collection_ids  = [var.collection_id]
+
+  name     = "sonarr credentials"
+  username = "admin"
+  password = random_password.sonarr_admin_password.result
+
+  uri {
+    value = "https://sonarr.${local.domain}"
+    match = "host"
+  }
+
+  notes = "Sonarr UI login, entered by hand on the first-run screen"
+
+  field {
+    name    = "terraform managed"
+    boolean = true
+  }
+}
+
+################################################################################
+# radarr credentials
+################################################################################
+# Radarr's local Forms login, kept as the break-glass way in. Day to day Radarr
+# signs in through Authentik and never asks for this. It is only entered if
+# Radarr is switched back to Forms (remove the OIDC env), on the first-run
+# screen that then appears (docs/plans/2026-12-22-sonarr-radarr.md).
+resource "random_password" "radarr_admin_password" {
+  length  = 32
+  special = false
+}
+
+resource "bitwarden_item_login" "radarr" {
+  organization_id = var.terraform_organization
+  collection_ids  = [var.collection_id]
+
+  name     = "radarr credentials"
+  username = "admin"
+  password = random_password.radarr_admin_password.result
+
+  uri {
+    value = "https://radarr.${local.domain}"
+    match = "host"
+  }
+
+  notes = "Radarr local Forms login, the fallback if Authentik sign-in is off"
+
+  field {
+    name    = "terraform managed"
+    boolean = true
+  }
+}
+
+################################################################################
 # vpn-proxy credentials
 ################################################################################
 # Login for the HTTP proxy that qBittorrent's Gluetun container serves on port

@@ -47,9 +47,11 @@ down here rather than automated.
    move). Files the Mac rip script creates are owned by whatever user its share
    connection uses.
 3. **Create the login.** Radarr signs in through Authentik (see "Radarr sign-in
-   through Authentik" below). For Sonarr, open `sonarr.${SECRET_DOMAIN}` and set a
-   username and password on the first-run screen once; after that it does not ask
-   again from the LAN.
+   through Authentik" below). For Sonarr, open `sonarr.${SECRET_DOMAIN}` and enter the
+   username and password from the Bitwarden item `sonarr credentials` on the first-run
+   screen once; after that it does not ask again from the LAN. (`tofu apply` in
+   `terraform/bitwarden` creates that item, and `radarr credentials` for the Radarr
+   fallback.)
 4. **Root folders.** In each app, Settings > Media Management > Root Folders, add the
    library folders under `/media` that Jellyfin's Movies and Shows libraries point at.
    Set the naming format there too.
@@ -73,7 +75,9 @@ in its HelmRelease plus the `radarr-oidc` ExternalSecret.
   from the Bitwarden secure note `servarr oidc user` (field `user_email`), which
   terraform creates with a `replace-me` sentinel and then leaves alone.
 - **Fallback.** If any OIDC value is missing Radarr falls back to Forms. To get back in
-  without Authentik, remove `RADARR__AUTH__METHOD` and the OIDC env.
+  without Authentik, remove `RADARR__AUTH__METHOD` and the OIDC env, then enter the
+  username and password from the Bitwarden item `radarr credentials` on the screen
+  that asks for a login. That item does nothing while Authentik sign-in is on.
 - **Sonarr is not included.** Its native OIDC exists only in v5, which is still a
   pre-release upstream. Until v5 is stable, Sonarr stays on v4 with
   `SONARR__AUTH__REQUIRED=DisabledForLocalAddresses`. Behind ingress-nginx every
