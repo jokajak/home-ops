@@ -62,14 +62,13 @@ spec:
               TZ: "${TIMEZONE:=US}"
               SONARR__APP__INSTANCENAME: Sonarr
               SONARR__SERVER__PORT: &port 8989
-              # No login prompt, on purpose. Behind the ingress every request
-              # comes from a cluster address, so "disabled for local addresses"
-              # skips the login for everyone; the internal-only ingress class is
-              # the boundary. Temporary until Sonarr v5 (native OIDC, like
-              # Radarr) is a stable release. The method is still left unset, so
-              # the first-run screen asks for one and creates the user, which
-              # the API and any non-local caller still need.
-              SONARR__AUTH__REQUIRED: DisabledForLocalAddresses
+              # Login is always required, like Radarr and Prowlarr. Behind the
+              # ingress every request comes from a cluster address, so
+              # "DisabledForLocalAddresses" would mean no login at all (set it
+              # back to that to skip the prompt on the LAN). The method is left
+              # unset, so the first-run screen asks for one and creates the
+              # user: pick Forms and enter the Bitwarden item "sonarr credentials".
+              SONARR__AUTH__REQUIRED: Enabled
               SONARR__LOG__DBENABLED: "False"
               # Library state on the shared CNPG cluster. User and password come
               # from sonarr-pg-secret (envFrom below).

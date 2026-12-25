@@ -64,15 +64,11 @@ spec:
               RADARR__SERVER__PORT: &port 7878
               # Login is always required. Behind the ingress every request
               # comes from a cluster address, so "disabled for local addresses"
-              # would mean no login at all.
+              # would mean no login at all. The method is left unset, so the
+              # first-run screen asks for one and creates the user: pick Forms
+              # and enter the Bitwarden item "radarr credentials". The household
+              # goes through Seerr, so Radarr needs no Authentik sign-in.
               RADARR__AUTH__REQUIRED: Enabled
-              # Sign-in through Authentik (terraform/authentik/application_radarr.tf).
-              # Client id, secret and the one admitted user come from
-              # radarr-oidc-secret. Radarr falls back to Forms if any OIDC
-              # value is missing, so removing these lines is also the way back
-              # to a local login if Authentik is ever unavailable.
-              RADARR__AUTH__METHOD: Oidc
-              RADARR__AUTH__OIDCAUTHORITY: https://auth.${SECRET_DOMAIN:=internal}/application/o/radarr-provider/
               RADARR__LOG__DBENABLED: "False"
               # Library state on the shared CNPG cluster. User and password come
               # from radarr-pg-secret (envFrom below).
@@ -83,8 +79,6 @@ spec:
             envFrom:
               - secretRef:
                   name: radarr-pg-secret
-              - secretRef:
-                  name: radarr-oidc-secret
             probes:
               liveness: &probes
                 enabled: true

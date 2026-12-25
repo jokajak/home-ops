@@ -56,11 +56,11 @@ spec:
               TZ: "${TIMEZONE:=US}"
               PROWLARR__APP__INSTANCENAME: Prowlarr
               PROWLARR__SERVER__PORT: &port 9696
-              # Login always required. Prowlarr has no OIDC (unlike Radarr), and
-              # it holds every indexer's credentials, so it does not get Sonarr's
-              # "disabled for local addresses", which behind the ingress means
-              # no login for anyone. The method is left unset so the first-run
-              # screen asks for one and creates the user.
+              # Login always required, like Sonarr and Radarr. It holds every
+              # indexer's credentials, and "disabled for local addresses" behind
+              # the ingress means no login for anyone. The method is left unset
+              # so the first-run screen asks for one and creates the user, from
+              # the Bitwarden item "prowlarr credentials".
               PROWLARR__AUTH__REQUIRED: Enabled
               PROWLARR__LOG__DBENABLED: "False"
               # Indexers, apps and history on the shared CNPG cluster (PG 16;

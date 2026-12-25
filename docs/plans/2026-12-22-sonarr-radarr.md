@@ -26,11 +26,10 @@ the Jellyfin library. They can also take qBittorrent's completed downloads.
   component. With the library in Postgres it holds only `config.xml` and the poster
   cache, so there is no SQLite to keep off NFS and the pods are not pinned to a node.
 - **Identity 1000:100**, the one MeTube already writes into the media share with.
-- **Login.** Radarr signs in through Authentik and always requires it. Sonarr uses
-  "disabled for local addresses", which behind the ingress means no prompt at all,
-  until its v5 OIDC is stable (see below). Sonarr's method is left for the first-run screen,
-  which is where the user gets created; setting `AUTH__METHOD=Forms` by env (as the
-  first version did) skips that screen and leaves a login page with no user.
+- **Login.** Both apps always require a Forms login (see "Plain logins" below). The
+  method is left for the first-run screen, which is where the user gets created;
+  setting `AUTH__METHOD=Forms` by env (as the first version did) skips that screen and
+  leaves a login page with no user.
 - **Sonarr pinned to v4.** v5 is still a pre-release upstream. Renovate will raise a
   major-version PR for it; majors are never automerged, so that stays your call.
 
@@ -46,12 +45,10 @@ down here rather than automated.
    library folders and to the rips folder (Manual Import deletes the source after a
    move). Files the Mac rip script creates are owned by whatever user its share
    connection uses.
-3. **Create the login.** Radarr signs in through Authentik (see "Radarr sign-in
-   through Authentik" below). For Sonarr, open `sonarr.${SECRET_DOMAIN}` and enter the
-   username and password from the Bitwarden item `sonarr credentials` on the first-run
-   screen once; after that it does not ask again from the LAN. (`tofu apply` in
-   `terraform/bitwarden` creates that item, and `radarr credentials` for the Radarr
-   fallback.)
+3. **Create the login.** Open `sonarr.${SECRET_DOMAIN}` and `radarr.${SECRET_DOMAIN}`.
+   On each first-run screen choose Forms and enter the username and password from the
+   Bitwarden item `sonarr credentials` or `radarr credentials` (`tofu apply` in
+   `terraform/bitwarden` creates them).
 4. **Root folders.** In each app, Settings > Media Management > Root Folders, add the
    library folders under `/media` that Jellyfin's Movies and Shows libraries point at.
    Set the naming format there too.
@@ -64,7 +61,11 @@ down here rather than automated.
 7. **Indexers (optional).** Only needed for searching; add them directly or via
    Prowlarr later.
 
-## Radarr sign-in through Authentik (2026-12-24)
+## Radarr sign-in through Authentik (2026-12-24, removed 2026-12-25)
+
+Removed on 2026-12-25: the household reaches Radarr and Sonarr through Seerr, so the
+owner is the only UI user and a Forms login is enough. See "Plain logins" below. The
+original notes are kept for the record.
 
 Radarr has native OIDC from 7.0.3 (stable since Nov 2026). The Authentik provider and
 application are in `terraform/authentik/application_radarr.tf`; Radarr's side is env
@@ -92,6 +93,28 @@ Owner steps:
    Bitwarden and the Radarr provider and application).
 3. Merge. Radarr restarts with the new secret and its login page sends you to
    Authentik.
+
+## Plain logins (2026-12-25)
+
+Radarr's Authentik sign-in is gone and Sonarr no longer skips the login on the LAN.
+Both now behave like Prowlarr: login always required, method chosen on the first-run
+screen, user and password from terraform-generated Bitwarden items (`sonarr
+credentials`, `radarr credentials`). To skip the prompt on the LAN again, set
+`<APP>__AUTH__REQUIRED` back to `DisabledForLocalAddresses`.
+
+Removed: `terraform/authentik/application_radarr.tf` (provider, application, policy
+binding and the `authentik-client-radarr` Bitwarden item from its `oidc_creds` module),
+the `servarr oidc user` note in `terraform/bitwarden`, the `radarr-oidc` ExternalSecret
+and Radarr's OIDC env.
+
+Owner steps, after merging:
+
+1. `tofu apply` in `terraform/bitwarden`. It creates `sonarr credentials`,
+   `radarr credentials` and `prowlarr credentials`, and destroys the `servarr oidc user`
+   note.
+2. `tofu apply` in `terraform/authentik`. It destroys the Radarr provider, application
+   and policy binding, and the `authentik-client-radarr` item.
+3. Create the logins (step 3 of the owner steps above).
 
 ## Switch to the shared Postgres (2026-12-24)
 
