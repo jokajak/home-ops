@@ -1039,6 +1039,39 @@ resource "bitwarden_item_login" "prowlarr_pgcreds" {
 }
 
 ################################################################################
+# prowlarr credentials
+################################################################################
+# Prowlarr's own UI login. Prowlarr has no environment setting for its user, so
+# nothing in the cluster reads this item: the owner types it into Prowlarr's
+# first-run screen once (docs/plans/2026-12-25-prowlarr.md). Kept here so the
+# login is generated and recorded like every other admin login.
+resource "random_password" "prowlarr_admin_password" {
+  length  = 32
+  special = false
+}
+
+resource "bitwarden_item_login" "prowlarr" {
+  organization_id = var.terraform_organization
+  collection_ids  = [var.collection_id]
+
+  name     = "prowlarr credentials"
+  username = "admin"
+  password = random_password.prowlarr_admin_password.result
+
+  uri {
+    value = "https://prowlarr.${local.domain}"
+    match = "host"
+  }
+
+  notes = "Prowlarr UI login, entered by hand on the first-run screen"
+
+  field {
+    name    = "terraform managed"
+    boolean = true
+  }
+}
+
+################################################################################
 # vpn-proxy credentials
 ################################################################################
 # Login for the HTTP proxy that qBittorrent's Gluetun container serves on port
