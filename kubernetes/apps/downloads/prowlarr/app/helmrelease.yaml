@@ -1,0 +1,149 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app prowlarr
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 3.7.3
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  # Indexer manager for Sonarr and Radarr. Every request to an indexer leaves
+  # through qBittorrent's VPN, via the HTTP proxy its Gluetun container serves
+  # on qbittorrent.downloads.svc.cluster.local:8888. That reuses the one
+  # WireGuard session instead of taking another VPN slot. The proxy itself is
+  # a UI setting (Settings > General > Proxy, an owner step in
+  # docs/plans/2026-12-25-prowlarr.md); networkpolicy.yaml is what makes it
+  # mandatory, by refusing this pod any egress outside the cluster.
+  values:
+    controllers:
+      prowlarr:
+        # RWO config claim, so the old pod has to go before the new one mounts it.
+        strategy: Recreate
+        annotations:
+          # restart when the Bitwarden-backed DB credential changes
+          reloader.stakater.com/auto: "true"
+        initContainers:
+          # Creates the role and both databases on the shared cluster, and
+          # re-syncs the role's password on every start.
+          init-db:
+            image:
+              repository: ghcr.io/home-operations/postgres-init
+              tag: 18.7
+            envFrom:
+              - secretRef:
+                  name: prowlarr-pg-secret
+        containers:
+          app:
+            image:
+              repository: ghcr.io/home-operations/prowlarr
+              tag: 3.2.1.5871
+            env:
+              TZ: "${TIMEZONE:=US}"
+              PROWLARR__APP__INSTANCENAME: Prowlarr
+              PROWLARR__SERVER__PORT: &port 9696
+              # Login always required. Prowlarr has no OIDC (unlike Radarr), and
+              # it holds every indexer's credentials, so it does not get Sonarr's
+              # "disabled for local addresses", which behind the ingress means
+              # no login for anyone. The method is left unset so the first-run
+              # screen asks for one and creates the user.
+              PROWLARR__AUTH__REQUIRED: Enabled
+              PROWLARR__LOG__DBENABLED: "False"
+              # Indexers, apps and history on the shared CNPG cluster (PG 16;
+              # Prowlarr 3.x needs 15 or later). User and password come from
+              # prowlarr-pg-secret (envFrom below).
+              PROWLARR__POSTGRES__HOST: postgres-rw.database.svc.cluster.local
+              PROWLARR__POSTGRES__PORT: "5432"
+              PROWLARR__POSTGRES__MAINDB: prowlarr_main
+              PROWLARR__POSTGRES__LOGDB: prowlarr_log
+            envFrom:
+              - secretRef:
+                  name: prowlarr-pg-secret
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /ping
+                    port: *port
+                  initialDelaySeconds: 0
+                  periodSeconds: 10
+                  timeoutSeconds: 1
+                  failureThreshold: 3
+              readiness: *probes
+            resources:
+              requests:
+                cpu: 20m
+                memory: 128Mi
+              limits:
+                memory: 1Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+
+    defaultPodOptions:
+      securityContext:
+        # Same identity as Sonarr and Radarr, so the VolSync mover's PUID/PGID
+        # match. Prowlarr touches no media share.
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 100
+        fsGroup: 100
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+
+    service:
+      app:
+        controller: *app
+        ports:
+          http:
+            port: *port
+
+    ingress:
+      app:
+        className: internal
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Prowlarr
+          gethomepage.dev/description: Indexer manager for Sonarr and Radarr (via VPN)
+          gethomepage.dev/group: Downloads
+          gethomepage.dev/icon: prowlarr.svg
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=prowlarr
+        hosts:
+          - host: &host "{{ .Release.Name }}.${SECRET_DOMAIN:=internal}"
+            paths:
+              - path: /
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts:
+              - *host
+
+    persistence:
+      config:
+        existingClaim: prowlarr-config-nfs
+        globalMounts:
+          - path: /config
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

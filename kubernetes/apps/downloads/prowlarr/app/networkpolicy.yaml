@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+# Prowlarr may only talk to things inside the cluster: the shared Postgres,
+# CoreDNS, Sonarr and Radarr, and qBittorrent's Gluetun HTTP proxy. Anything on
+# the internet (indexers, Prowlarr's own update and definition servers,
+# notifications) has to go through that proxy and so through the VPN. If the
+# proxy setting is missing, or qBittorrent is down, indexer requests fail
+# instead of leaving from the home IP.
+#
+# Egress only. Ingress is untouched, so the ingress controller, Sonarr and
+# Radarr still reach the UI and the Torznab endpoints on 9696.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: prowlarr-egress-cluster-only
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: prowlarr
+  egress:
+    # "cluster" is every pod and node in this cluster, CoreDNS included.
+    # Services are translated to their backend pods before policy applies.
+    - toEntities:
+        - cluster

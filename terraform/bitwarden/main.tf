@@ -1011,6 +1011,64 @@ resource "bitwarden_item_login" "radarr_pgcreds" {
 }
 
 ################################################################################
+# prowlarr pgcreds
+################################################################################
+# Prowlarr's role on the SHARED database/postgres cluster, owning prowlarr_main
+# and prowlarr_log. postgres-init reconciles the role against this item on every
+# start. Alphanumeric only, like the Sonarr and Radarr roles: Prowlarr builds an
+# Npgsql connection string from the parts.
+resource "random_password" "prowlarr_pgpass" {
+  length  = 32
+  special = false
+}
+
+resource "bitwarden_item_login" "prowlarr_pgcreds" {
+  organization_id = var.terraform_organization
+  collection_ids  = [var.collection_id]
+
+  name     = "prowlarr pgcreds"
+  username = "prowlarr"
+  password = random_password.prowlarr_pgpass.result
+
+  notes = "Prowlarr's role on the shared database/postgres cluster"
+
+  field {
+    name    = "terraform"
+    boolean = true
+  }
+}
+
+################################################################################
+# vpn-proxy credentials
+################################################################################
+# Login for the HTTP proxy that qBittorrent's Gluetun container serves on port
+# 8888 (kubernetes/apps/downloads/qbittorrent). Prowlarr reaches indexers
+# through it, so indexer traffic shares the one VPN session. Gluetun reads it
+# from the qbittorrent-proxy ExternalSecret; the owner pastes the same pair into
+# Prowlarr's Settings > General > Proxy. Alphanumeric so it survives being put
+# in a proxy URL.
+resource "random_password" "vpn_proxy" {
+  length  = 32
+  special = false
+}
+
+resource "bitwarden_item_login" "vpn_proxy" {
+  organization_id = var.terraform_organization
+  collection_ids  = [var.collection_id]
+
+  name     = "vpn-proxy credentials"
+  username = "indexers"
+  password = random_password.vpn_proxy.result
+
+  notes = "Gluetun HTTP proxy in the qBittorrent pod (qbittorrent.downloads.svc.cluster.local:8888)"
+
+  field {
+    name    = "terraform"
+    boolean = true
+  }
+}
+
+################################################################################
 # seerr pgcreds
 ################################################################################
 # Seerr's role on the SHARED database/postgres cluster, owning the `seerr`
