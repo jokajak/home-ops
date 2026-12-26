@@ -200,6 +200,15 @@ spec:
           - path: /config/packages/hvac.yaml
             subPath: hvac.yaml
             readOnly: true
+      # Humidifier status sensors. The pod can't start until this ConfigMap is in
+      # the cluster.
+      humidifier-config:
+        type: configMap
+        name: home-assistant-humidifier
+        globalMounts:
+          - path: /config/packages/humidifier.yaml
+            subPath: humidifier.yaml
+            readOnly: true
       # Pollen/mold panel. Two mounts off one ConfigMap: the package registers the
       # dashboard with Lovelace, the dashboard file holds the cards. Both have to
       # be on disk before HA starts -- a YAML dashboard is read at setup, not on
