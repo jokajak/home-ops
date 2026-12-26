@@ -176,10 +176,19 @@ spec:
             image:
               repository: ghcr.io/home-operations/qbittorrent
               tag: 5.3.2
+            # The image has no UMASK knob, so set 0002 before its entrypoint.
+            # Group write on finished files is what lets Sonarr and Radarr
+            # (members of group 2000) hardlink them into the library.
+            command:
+              - /usr/bin/catatonit
+              - --
+              - /bin/sh
+              - -c
+              - umask 0002 && exec /entrypoint.sh "$@"
+              - qbittorrent
             args:
               - --torrenting-port=$(QBT_TORRENTING_PORT)
             env:
-              UMASK: "022"
               QBT_WEBUI_PORT: &port 8080
               # Same provider-assigned port that Gluetun opens on wg0.
               QBT_TORRENTING_PORT:

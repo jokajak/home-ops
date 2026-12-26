@@ -46,8 +46,8 @@ shared media tree.
 
 ### What this does not cover
 
-- The downloads tree (`torrents` on the data export) keeps qBittorrent's 2000:2000 with
-  `umask 022`; Sonarr and Radarr only read it.
+- The downloads tree (`torrents` on the data export). It is 2000:2000, qBittorrent's own
+  IDs; [2026-12-26-torrent-hardlinks.md](2026-12-26-torrent-hardlinks.md) covers it.
 - Sonarr, Radarr, MeTube and Jellyfin all write the media folders, including `music`,
   through the one group. Splitting them is possible later with one more NAS group each.
 - Calibre runs as the UID of an account in DSM's administrators group. Over NFS only file
