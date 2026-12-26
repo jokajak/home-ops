@@ -401,11 +401,11 @@ more useful state than a lie.
 
 ## Adding a sensor
 
-The entity definitions live in **`kubernetes/apps/default/home-assistant/app/configmap-rtl433.sops.yaml`**,
-a SOPS-encrypted ConfigMap. That is deliberate: the file maps each sensor id to a physical
+The entity definitions live in **`home-assistant/manifests/configmap-rtl433.sops.yaml`** in the
+private `home-configs` repository, a SOPS-encrypted ConfigMap. That is deliberate: the file maps each sensor id to a physical
 location, which is a list of the house's entry points keyed by the RF identifier that reports
 them. Structure aside, it is exactly the kind of thing that should not sit in a git repo in
-the clear. `.sops.yaml` already covers `kubernetes/.*\.sops\.ya?ml` with
+the clear. The `.sops.yaml` there covers `.*\.sops\.ya?ml` with
 `encrypted_regex: ^(data|stringData)$`, and every Flux Kustomization has
 `decryption: provider: sops`, so the whole `data` blob is ciphertext in git and decrypted only
 at apply time.
@@ -414,11 +414,9 @@ at apply time.
    - `kubectl -n home-automation logs deploy/rtl-433 -f` — one JSON line per decode
    - the `sensor.rtl_433_last_event` entity's attributes in Developer Tools → States
    - `kubectl -n home-automation port-forward svc/rtl-433 8433:8433` for the live UI
-2. Decrypt, add the entity block, re-encrypt:
+2. In `home-configs`, decrypt, add the entity block, re-encrypt:
    ```sh
-   sops kubernetes/apps/default/home-assistant/app/configmap-rtl433.sops.yaml   # edits in place
-   # or, if edited some other way:
-   task sops:encrypt
+   sops home-assistant/manifests/configmap-rtl433.sops.yaml   # edits in place
    ```
    Keep `metadata.name: home-assistant-rtl433` and the `rtl433.yaml` data key — the HelmRelease
    mounts them by name with `subPath`.
