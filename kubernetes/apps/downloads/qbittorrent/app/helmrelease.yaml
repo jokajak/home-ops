@@ -108,6 +108,11 @@ spec:
               VPN_SERVICE_PROVIDER: ${VPN_SERVICE_PROVIDER:=openvpn}
               VPN_TYPE: wireguard
               VPN_INTERFACE: wg0
+              # Required by vpn-egress-guard. Kernel WireGuard keeps the sending
+              # socket on the packets it encrypts, so they leave eth0 still
+              # owned by uid 2000 and the guard drops them. In userspace mode
+              # Gluetun (root) sends them from its own socket.
+              WIREGUARD_IMPLEMENTATION: userspace
               WIREGUARD_MTU: "1420"
               SERVER_COUNTRIES: ${VPN_SERVER_COUNTRIES:=US}
               DNS_KEEP_NAMESERVER: "on"
