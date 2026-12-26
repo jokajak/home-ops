@@ -27,7 +27,7 @@ spec:
   dependsOn:
     - name: cluster-apps-external-secrets
 ---
-# The packages and dashboards: the 11 home-assistant-* ConfigMaps that the
+# The packages and dashboards: the 12 home-assistant-* ConfigMaps that the
 # HelmRelease mounts by name. They live in the private home-configs repository;
 # see docs/plans/2026-12-25-home-configs-private-repo.md.
 #
