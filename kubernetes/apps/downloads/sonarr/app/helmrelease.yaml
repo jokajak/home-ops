@@ -108,8 +108,8 @@ spec:
     defaultPodOptions:
       securityContext:
         # Same identity MeTube writes into the media share with. fsGroup only
-        # reaches the nfs-csi config claim; the media and downloads mounts are
-        # in-tree NFS, which ignores it. Write access to the library comes from
+        # reaches the nfs-csi config claim; the data mount is in-tree NFS,
+        # which ignores it. Write access to the library comes from
         # supplementalGroups: 65537 is the NAS group (media-readers) that owns
         # the media folders (docs/plans/2026-12-24-nas-media-permissions.md).
         runAsNonRoot: true
@@ -119,6 +119,9 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
         supplementalGroups:
           - 65537 # NAS media-readers: write on the media library
+          # qBittorrent's group. Talos sets fs.protected_hardlinks=1, so linking
+          # a file someone else owns needs read and write access to it.
+          - 2000
         seccompProfile: { type: RuntimeDefault }
 
     service:
@@ -158,23 +161,17 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /tmp
-      # The Jellyfin library share, at the same /media path Jellyfin uses.
-      # Rips placed anywhere on this share are moved into the library by a
-      # rename on one mount, not a copy.
-      media:
-        type: nfs
-        server: ${SECRET_NFS_SERVER:=nfs.internal}
-        path: ${SECRET_NFS_MEDIA_PATH:=temp}
-        globalMounts:
-          - path: /media
-      # qBittorrent's completed downloads, at the same /downloads path
-      # qBittorrent reports, so no remote path mapping is needed. This is a
-      # different export from the library, so imports from here are copies
-      # (hardlinks cannot cross exports), which also keeps torrents seeding.
-      downloads:
+      # The whole data export on one mount, library (/data/media) and
+      # qBittorrent's downloads (/data/torrents) together. Imports are hardlinks
+      # only because of that: Linux refuses a link between two mounts, even two
+      # subPaths of one export, and Sonarr then quietly copies instead. So don't
+      # split this. Same folders elsewhere: Jellyfin sees the library at /media,
+      # and qBittorrent sees the downloads at /downloads, which the Remote Path
+      # Mapping in Sonarr's settings translates
+      # (docs/plans/2026-12-26-torrent-hardlinks.md).
+      data:
         type: nfs
         server: ${SECRET_NFS_SERVER:=nfs.internal}
         path: ${SECRET_NFS_DATA_PATH:=temp}
         globalMounts:
-          - path: /downloads
-            subPath: torrents
+          - path: /data

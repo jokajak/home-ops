@@ -10,13 +10,11 @@ the Jellyfin library. They can also take qBittorrent's completed downloads.
 - **Not on the VPN.** They only talk to metadata APIs, indexers and qBittorrent's Web
   UI. Peer traffic, where the household IP would show, stays inside qBittorrent's pod.
   qBittorrent's egress guard already lets its Web UI answer cluster callers.
-- **Media share at `/media`**, the same NFS export and path Jellyfin mounts. A rip
-  anywhere on that share moves into the library as a rename on one mount.
-- **Downloads at `/downloads`**, the same export, subPath and path qBittorrent uses,
-  so the paths qBittorrent reports work as-is with no remote path mapping. This is a
-  different export from the library, so imports from it are copies, not hardlinks.
-  That also keeps torrents seeding. Merging the two exports would be a separate
-  change on the NAS side.
+- **NAS data export at `/data`**, on one mount: the library Jellyfin shows at `/media` is
+  `/data/media`, and qBittorrent's `/downloads` is `/data/torrents`. A rip anywhere on it
+  moves into the library as a rename, and finished torrents are hardlinked. See
+  [2026-12-26-torrent-hardlinks.md](2026-12-26-torrent-hardlinks.md), which also has the
+  Remote Path Mapping this needs.
 - **Library in the shared Postgres.** Each app has its own role (`sonarr`, `radarr`)
   owning a main and a log database (`sonarr_main`/`sonarr_log`,
   `radarr_main`/`radarr_log`) on `database/postgres`, created by the postgres-init
@@ -50,14 +48,14 @@ down here rather than automated.
    Bitwarden item `sonarr credentials` or `radarr credentials` (`tofu apply` in
    `terraform/bitwarden` creates them).
 4. **Root folders.** In each app, Settings > Media Management > Root Folders, add the
-   library folders under `/media` that Jellyfin's Movies and Shows libraries point at.
+   library folders under `/data/media` that Jellyfin's Movies and Shows libraries point at.
    Set the naming format there too.
 5. **Download client (optional).** Settings > Download Clients > qBittorrent:
    host `qbittorrent`, port `8080`, and qBittorrent Web UI credentials (or allow the
    cluster pod subnet to bypass auth in qBittorrent's Web UI settings). Use a
    category per app (`radarr`, `sonarr`) so imports stay separate.
 6. **Importing rips.** Wanted > Manual Import, browse to the rips folder under
-   `/media`, pick "Move", and confirm the matches.
+   `/data/media`, pick "Move", and confirm the matches.
 7. **Indexers (optional).** Only needed for searching; add them directly or via
    Prowlarr later.
 

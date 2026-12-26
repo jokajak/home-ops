@@ -17,3 +17,5 @@ See the [VPN cutover notes](../../../docs/plans/2026-12-18-qbittorrent-pod-local
 See the [Sonarr and Radarr owner steps](../../../docs/plans/2026-12-22-sonarr-radarr.md).
 
 See the [Prowlarr owner steps](../../../docs/plans/2026-12-25-prowlarr.md).
+
+See how [finished torrents are hardlinked into the library](../../../docs/plans/2026-12-26-torrent-hardlinks.md).
