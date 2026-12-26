@@ -10,6 +10,9 @@ clients before retirement. Leave unrelated Multus and node networking alone.
 Startup waits for Gluetun health. The qBittorrent UID can only send traffic
 via loopback or WireGuard, except for established Web UI replies. This guard
 is in a separate iptables table so it survives Gluetun's own firewall changes.
+It needs Gluetun's userspace WireGuard (`WIREGUARD_IMPLEMENTATION: userspace`):
+with the kernel implementation the encrypted packets still count as
+qBittorrent's, so the guard drops them on `eth0` and qBittorrent has no network.
 The loopback resolver sends cluster names to CoreDNS and public queries to
 Cloudflare over TLS through the tunnel.
 
