@@ -177,8 +177,10 @@ this repo, these rules win:
 
 - **Git-managed config is the steady state.** Anything meant to be reproducible — dashboards,
   template entities, automations that belong to a feature — is written as a YAML package in a
-  ConfigMap under `kubernetes/apps/default/home-assistant/app/` and mounted into
-  `/config/packages` (see `configmap-air-quality.yaml` for the pattern). The skill's
+  ConfigMap in the private `jokajak/home-configs` repository, under `home-assistant/manifests/`,
+  and mounted into `/config/packages` by the HelmRelease here (see `configmap-air-quality.yaml`
+  there for the pattern). Never carry room names, the floor plan or device details from that
+  repository into this public one, commit messages and pull requests included. The skill's
   preference for config-flow helpers, the HA API or UI-created config does not override that;
   use its UI/API path only for one-off owner steps (see the one-off corollary above).
 - **No HA API or UI access from these sessions.** Changes reach HA by merge → Flux →
@@ -187,7 +189,7 @@ this repo, these rules win:
 - **Container install, no Supervisor.** Supervisor backups and Apps don't apply; durability is
   volsync and CNPG (see the durability notes above). Its entity-rename impact analysis
   (`safe-refactoring.md`) does apply — renames are owner steps recorded in
-  `docs/home-assistant-entity-naming.md`.
+  `home-assistant/entity-naming.md` in `home-configs`.
 
 ## Commands
 

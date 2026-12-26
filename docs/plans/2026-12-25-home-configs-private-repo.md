@@ -1,6 +1,6 @@
 # Move the Home Assistant configuration to a private repository
 
-> Status: **STEP 1 OPEN** · 2026-12-25 · Owner: Josh · Author: Claude
+> Status: **STEP 2 DONE, STEP 3 OPEN** · 2026-12-25 · Owner: Josh · Author: Claude
 
 ## Decision
 

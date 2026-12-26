@@ -26,3 +26,26 @@ spec:
         name: cluster-secrets
   dependsOn:
     - name: cluster-apps-external-secrets
+---
+# The packages and dashboards: the 11 home-assistant-* ConfigMaps that the
+# HelmRelease mounts by name. They live in the private home-configs repository;
+# see docs/plans/2026-12-25-home-configs-private-repo.md.
+#
+# Nothing depends on this on purpose: if the private repository is unreachable,
+# the ConfigMaps stay as they are and the app can still be updated.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cluster-apps-home-assistant-config
+  namespace: flux-system
+spec:
+  targetNamespace: default
+  interval: 10m
+  path: "./home-assistant/manifests"
+  # false until the handover has settled, so a revert can't delete the
+  # ConfigMaps. Step 5 of the plan sets it to true.
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: home-configs
+  wait: true
