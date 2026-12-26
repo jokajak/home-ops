@@ -25,6 +25,7 @@ Create these in Bitwarden (same organization + collection as the generated ones)
 |---|---|---|---|
 | `github runner app credentials` | login + fields | `actions-runner-system/actions-runner-controller` | a GitHub App |
 | `home assistant` | fields | `default/home-assistant` | Home Assistant |
+| `home-configs deploy key` | secure note | `flux-system/home-configs` | generated offline (`ssh-keygen`) |
 | `maxmind api` | `username`, `password` | `observability/vector` | maxmind.com |
 | `opn-plugins signing key` | fields | `actions-runner-system/runner-scale-set` | generated offline |
 | `vpn-gateway-secrets` | fields | `downloads/qbittorrent` | the VPN provider |

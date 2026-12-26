@@ -1,0 +1,20 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/source.toolkit.fluxcd.io/gitrepository_v1.json
+# The private home-configs repository: app configuration that should not be
+# public. One folder per app, and each app gets its own Flux Kustomization
+# whose `path` is that folder, so this source is shared and named for the repo.
+#
+# The deploy key is read-only but covers the whole repository. See
+# docs/plans/2026-12-25-home-configs-private-repo.md.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: home-configs
+  namespace: flux-system
+spec:
+  interval: 5m
+  url: "ssh://git@github.com/jokajak/home-configs.git"
+  ref:
+    branch: "main"
+  secretRef:
+    name: home-configs-deploy-key
