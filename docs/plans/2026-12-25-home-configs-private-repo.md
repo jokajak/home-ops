@@ -1,6 +1,6 @@
 # Move the Home Assistant configuration to a private repository
 
-> Status: **STEP 2 DONE, STEP 3 OPEN** · 2026-12-25 · Owner: Josh · Author: Claude
+> Status: **DONE** · 2026-12-25 · Owner: Josh · Author: Claude
 
 ## Decision
 
@@ -85,10 +85,10 @@ kubectl -n default get cm -l kustomize.toolkit.fluxcd.io/name=cluster-apps-home-
 
 All 11 are listed and Home Assistant is up. Their data is the same, so no restart is expected.
 
-### Step 5: clean up, a few days later
+### Step 5: clean up
 
-Set `prune: true` on the new Kustomization, and fix the comments and docs that still name the old
-paths.
+Set `prune: true` on the new Kustomization, so a ConfigMap removed from `home-configs` is also
+removed from the cluster. Older plans keep the old file paths, as a record of their time.
 
 ## Rollback
 

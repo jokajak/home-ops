@@ -42,9 +42,7 @@ spec:
   targetNamespace: default
   interval: 10m
   path: "./home-assistant/manifests"
-  # false until the handover has settled, so a revert can't delete the
-  # ConfigMaps. Step 5 of the plan sets it to true.
-  prune: false
+  prune: true
   sourceRef:
     kind: GitRepository
     name: home-configs
