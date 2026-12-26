@@ -48,7 +48,7 @@ spec:
           app:
             image:
               repository: ghcr.io/home-operations/sonarr
-              tag: 4.0.20.3012
+              tag: 5.0.0.3190
             # The image has no UMASK knob, so set 0002 before its entrypoint.
             # New folders then keep group write and, under the setgid media
             # folders, the media group, so the NAS group can manage them too.
