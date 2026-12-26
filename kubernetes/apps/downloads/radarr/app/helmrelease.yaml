@@ -48,7 +48,7 @@ spec:
           app:
             image:
               repository: ghcr.io/home-operations/radarr
-              tag: 7.1.1.11035
+              tag: 7.1.2.11103
             # The image has no UMASK knob, so set 0002 before its entrypoint.
             # New folders then keep group write and, under the setgid media
             # folders, the media group, so the NAS group can manage them too.
