@@ -5,10 +5,8 @@ metadata:
   name: cluster
 spec:
   talos:
+    # Roll out and verify the OS minor before advancing Kubernetes.
     # renovate: datasource=docker depName=ghcr.io/siderolabs/installer
-    # Keep in step with kubernetesupgrade.yaml: Talos gates which Kubernetes
-    # minor it will accept, so this must reach a line that supports that
-    # version before the Kubernetes plan can succeed.
     version: v1.14.8
   # Image is resolved per-node by version-swapping each node's running install image, so every
   # node keeps its own schematic (control-plane has intel-ucode, workers don't, the rpi4 keeps
@@ -20,6 +18,11 @@ spec:
   healthChecks:
     - apiVersion: v1
       kind: Node
+      expr: status.conditions.exists(c, c.type == "Ready" && c.status == "True")
+    # A degraded cluster may not switch its primary away from a cordoned node.
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      description: All CloudNativePG clusters ready for drain
       expr: status.conditions.exists(c, c.type == "Ready" && c.status == "True")
   talosctl:
     image:

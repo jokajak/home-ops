@@ -13,3 +13,20 @@ serializes Talos vs. Kubernetes upgrades itself.
 
 Requires `machine.features.kubernetesTalosAPIAccess` enabled for this namespace in
 [`talos/control-plane/04-api-access.yaml`](../../../talos/control-plane/04-api-access.yaml).
+
+## Upgrade order and recovery
+
+Serialization does not guarantee Talos goes first. Check the [Talos support matrix](https://docs.siderolabs.com/talos/latest/getting-started/support-matrix)
+before merging a Kubernetes minor. Merge the Talos plan first and wait for
+`kubectl get talosupgrade cluster` to report `Completed`. Verify every node's OS,
+kubelet and scheduling status with `kubectl get nodes -o wide`. Only then merge the
+Kubernetes minor. Keep `talos/topf.yaml` compatible with the running fleet throughout.
+
+Before each Talos drain, tuppr waits for all CloudNativePG clusters to report Ready.
+Check `kubectl get clusters.postgresql.cnpg.io -A` if the plan waits in `HealthChecking`.
+A failed drain can leave a node cordoned. Confirm the upgrade Job has stopped and the
+node is healthy before uncordoning it. Don't bypass the database disruption budgets.
+
+A spec change retries a failed plan within its maintenance policy. If the spec is
+unchanged and the blocker is fixed, [reset only the failed plan](https://tuppr.home-operations.com/operations/#retry-a-failed-upgrade),
+for example `kubectl annotate talosupgrade cluster tuppr.home-operations.com/reset="$(date -u +%s)"`.
