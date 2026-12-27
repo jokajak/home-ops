@@ -1,0 +1,179 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app lidarr
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 3.7.3
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  # Not routed through the VPN on purpose, like Sonarr and Radarr: Lidarr only
+  # talks to its metadata server, Prowlarr and qBittorrent. Prowlarr reaches the
+  # indexers through the VPN proxy, and peer traffic stays in qBittorrent's pod.
+  # Never add an indexer in Lidarr itself. Settings that live in the UI are
+  # owner steps: see docs/plans/2026-12-27-lidarr.md.
+  values:
+    controllers:
+      lidarr:
+        # RWO config claim, so the old pod has to go before the new one mounts it.
+        strategy: Recreate
+        annotations:
+          # restart when the Bitwarden-backed DB credential changes
+          reloader.stakater.com/auto: "true"
+        initContainers:
+          # Creates the role and both databases on the shared cluster, and
+          # re-syncs the role's password on every start.
+          init-db:
+            image:
+              repository: ghcr.io/home-operations/postgres-init
+              tag: 18.7
+            envFrom:
+              - secretRef:
+                  name: lidarr-pg-secret
+        containers:
+          app:
+            image:
+              repository: ghcr.io/home-operations/lidarr
+              # Newest stable release. This image follows Lidarr's develop branch,
+              # so 4.0.0 is a pre-release.
+              tag: 3.2.1.5196
+            # The image has no UMASK knob, so set 0002 before its entrypoint.
+            # New folders then keep group write and, under the setgid media
+            # folders, the media group, so the NAS group can manage them too.
+            command:
+              - /usr/bin/catatonit
+              - --
+              - /bin/sh
+              - -c
+              - umask 0002 && exec /entrypoint.sh
+            env:
+              TZ: "${TIMEZONE:=US}"
+              LIDARR__APP__INSTANCENAME: Lidarr
+              LIDARR__SERVER__PORT: &port 8686
+              # Login is always required. Behind the ingress every request
+              # comes from a cluster address, so "disabled for local addresses"
+              # would mean no login at all. The method is left unset, so the
+              # first-run screen asks for one and creates the user: pick Forms
+              # and enter the Bitwarden item "lidarr credentials".
+              LIDARR__AUTH__REQUIRED: Enabled
+              LIDARR__LOG__DBENABLED: "False"
+              # Library state on the shared CNPG cluster. User and password come
+              # from lidarr-pg-secret (envFrom below).
+              LIDARR__POSTGRES__HOST: postgres-rw.database.svc.cluster.local
+              LIDARR__POSTGRES__PORT: "5432"
+              LIDARR__POSTGRES__MAINDB: lidarr_main
+              LIDARR__POSTGRES__LOGDB: lidarr_log
+            envFrom:
+              - secretRef:
+                  name: lidarr-pg-secret
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /ping
+                    port: *port
+                  initialDelaySeconds: 0
+                  periodSeconds: 10
+                  timeoutSeconds: 1
+                  failureThreshold: 3
+              readiness: *probes
+            resources:
+              requests:
+                cpu: 20m
+                memory: 256Mi
+              limits:
+                memory: 2Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+
+    defaultPodOptions:
+      securityContext:
+        # Same identity MeTube writes into the media share with. fsGroup only
+        # reaches the nfs-csi config claim; the data mount is in-tree NFS,
+        # which ignores it. Write access to the library comes from
+        # supplementalGroups: 65537 is the NAS group (media-readers) that owns
+        # the media folders (docs/plans/2026-12-24-nas-media-permissions.md).
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 100
+        fsGroup: 100
+        fsGroupChangePolicy: OnRootMismatch
+        supplementalGroups:
+          - 65537 # NAS media-readers: write on the media library
+          # qBittorrent's group. Talos sets fs.protected_hardlinks=1, so linking
+          # a file someone else owns needs read and write access to it.
+          - 2000
+        seccompProfile: { type: RuntimeDefault }
+
+    service:
+      app:
+        controller: *app
+        ports:
+          http:
+            port: *port
+
+    ingress:
+      app:
+        className: internal
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Lidarr
+          gethomepage.dev/description: Music library manager (renames and files into Jellyfin)
+          gethomepage.dev/group: Downloads
+          gethomepage.dev/icon: lidarr.svg
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=lidarr
+        hosts:
+          - host: &host "{{ .Release.Name }}.${SECRET_DOMAIN:=internal}"
+            paths:
+              - path: /
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts:
+              - *host
+
+    persistence:
+      config:
+        existingClaim: lidarr-config-nfs
+        globalMounts:
+          - path: /config
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+      # The whole data export on one mount, library (/data/media) and
+      # qBittorrent's downloads (/data/torrents) together. Imports are hardlinks
+      # only because of that: Linux refuses a link between two mounts, even two
+      # subPaths of one export, and Lidarr then quietly copies instead. So don't
+      # split this. Same folders elsewhere: Jellyfin sees the library at /media,
+      # and qBittorrent sees the downloads at /downloads, which the Remote Path
+      # Mapping in Lidarr's settings translates
+      # (docs/plans/2026-12-26-torrent-hardlinks.md).
+      data:
+        type: nfs
+        server: ${SECRET_NFS_SERVER:=nfs.internal}
+        path: ${SECRET_NFS_DATA_PATH:=temp}
+        globalMounts:
+          - path: /data
