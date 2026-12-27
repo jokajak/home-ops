@@ -5,8 +5,10 @@ metadata:
   name: kubernetes
 spec:
   kubernetes:
+    # Hold 1.37 until every node runs Talos 1.15. A failed Talos plan
+    # doesn't block this one.
     # renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
-    version: v1.38.0
+    version: v1.37.4
   healthChecks:
     - apiVersion: v1
       kind: Node
