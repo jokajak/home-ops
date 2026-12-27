@@ -33,18 +33,30 @@ spec:
           app:
             image:
               repository: ghcr.io/alexta69/metube
-              tag: "2024-01-26"
+              tag: "2026.12.25"
             env:
-              DOWNLOAD_DIR: "/downloads"
+              # Jellyfin mounts the same share: these are /media/metube/videos and
+              # /media/metube/music there, one library each.
+              DOWNLOAD_DIR: "/downloads/videos"
+              AUDIO_DOWNLOAD_DIR: "/downloads/music"
+              # Same mount, outside both libraries, so Jellyfin never sees a
+              # half-finished file.
+              TEMP_DIR: "/downloads/.incomplete"
+              # The number keeps a playlist in its original order.
+              OUTPUT_TEMPLATE_PLAYLIST: "%(playlist_title)s/%(playlist_index)03d - %(title)s.%(ext)s"
               STATE_DIR: "/config"
               # Group-writable files under the setgid metube folder.
               UMASK: "002"
+              # The Exec step turns an audio playlist into a Jellyfin playlist.
               YTDL_OPTIONS: >-
                 {
                   "http_headers": {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:123.0) Gecko/20100101 Firefox/123.0"},
                   "ratelimit": 3000000,
                   "min_sleep_interval": 15,
-                  "max_sleep_interval": 120
+                  "max_sleep_interval": 120,
+                  "postprocessors": [
+                    {"key": "Exec", "when": "after_move", "exec_cmd": "python3 /scripts/playlist.py %(filepath)q || true"}
+                  ]
                 }
     defaultPodOptions:
       securityContext:
@@ -102,3 +114,9 @@ spec:
         globalMounts:
           - path: /downloads
             subPath: metube
+      scripts:
+        type: configMap
+        name: metube-scripts
+        globalMounts:
+          - path: /scripts
+            readOnly: true
