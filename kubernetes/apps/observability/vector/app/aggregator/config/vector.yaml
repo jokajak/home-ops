@@ -24,6 +24,13 @@ sources:
     version: "2"
     address: 0.0.0.0:6010
 
+  # Syslog over TCP from devices outside the cluster, such as the NAS
+  # (DSM: Log Center > Log Sending, TCP, IETF format). Service port 514.
+  syslog_source:
+    type: syslog
+    mode: tcp
+    address: 0.0.0.0:6020
+
   internal_metrics:
     type: internal_metrics
 #
@@ -80,6 +87,22 @@ sinks:
       headers:
         VL-Msg-Field: message,msg,_msg,log.msg,log.message,log
         VL-Stream-Fields: stream,kubernetes.pod_name,kubernetes.container_name,kubernetes.pod_namespace
+        VL-Time-Field: timestamp
+
+  syslog:
+    inputs: ["syslog_source"]
+    type: elasticsearch
+    endpoints:
+      - http://victorialogs-victoria-logs-single-server.observability.svc.cluster.local.:9428/insert/elasticsearch
+    api_version: v8
+    compression: gzip
+    healthcheck:
+      enabled: false
+    mode: bulk
+    request:
+      headers:
+        VL-Msg-Field: message
+        VL-Stream-Fields: hostname,appname
         VL-Time-Field: timestamp
 
   exporter:
