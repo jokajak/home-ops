@@ -21,6 +21,8 @@
   `sops terraform/authentik/users.sops.yaml`; bootstrap from `users.sops.yaml.example`.
 - **`readers` group** — maps to **Grafana Viewer** (read) via the role_attribute_path; bound to
   the Grafana app for access. Add `readers` to a user's `groups` to grant Grafana read.
+- **`Grafana Editors` group** — maps to **Grafana Editor** (Explore, and editing dashboards) the
+  same way; bound to the Grafana app for access. A user in both groups gets Editor.
 - **`users` group** — baseline membership; granted access to most apps.
 
 ### Provider/server version lockstep (don't skip)
@@ -91,7 +93,7 @@ Mirror `application_grafana.tf`:
 
 | App | Access | Admin-role source | Maps `admins` group? |
 |-----|--------|-------------------|----------------------|
-| **Grafana** | policy bindings (incl. `admins`, `readers`) | Helm `grafana.ini` `auth.generic_oauth.role_attribute_path` on the `groups` claim | **Yes** — `admins` → Admin, `readers` → Viewer. Both groups now exist and are bound to the app. |
+| **Grafana** | policy bindings (incl. `admins`, `Grafana Editors`, `readers`) | Helm `grafana.ini` `auth.generic_oauth.role_attribute_path` on the `groups` claim | **Yes** — `admins` → Admin, `Grafana Editors` → Editor, `readers` → Viewer. All three groups exist and are bound to the app. |
 | **Immich** | policy binding (`users`) | **Internal to Immich** — admin is the first user / set in Immich; Immich does **not** map admin from OIDC group claims | No (cannot, today) |
 | **Paperless** | policy bindings (`users`, `admins`) | **Internal to Paperless** — superuser is the local account bootstrapped from `PAPERLESS_ADMIN_USER`. Paperless can sync *groups* from the `groups` claim (`PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS`) but "superuser" is not a group, so it cannot be granted by claim | No — `admins` gets access only |
 
