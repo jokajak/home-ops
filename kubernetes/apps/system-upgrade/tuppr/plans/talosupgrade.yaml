@@ -12,6 +12,8 @@ spec:
   # node keeps its own schematic (control-plane has intel-ucode, workers don't, the rpi4 keeps
   # its board overlay) without hard-coding a schematic id here.
   policy:
+    # Let Tuppr roll back the cordon if pod eviction fails before the upgrade Job.
+    waitForVolumeDetach: true
     rebootMode: default
     placement: hard
     timeout: 30m
