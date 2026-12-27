@@ -1011,6 +1011,34 @@ resource "bitwarden_item_login" "radarr_pgcreds" {
 }
 
 ################################################################################
+# lidarr pgcreds
+################################################################################
+# Lidarr's role on the SHARED database/postgres cluster, owning lidarr_main and
+# lidarr_log. postgres-init reconciles the role against this item on every
+# start. Alphanumeric only: Lidarr builds an Npgsql connection string from the
+# parts, so there is nothing to gain from punctuation it would have to escape.
+resource "random_password" "lidarr_pgpass" {
+  length  = 32
+  special = false
+}
+
+resource "bitwarden_item_login" "lidarr_pgcreds" {
+  organization_id = var.terraform_organization
+  collection_ids  = [var.collection_id]
+
+  name     = "lidarr pgcreds"
+  username = "lidarr"
+  password = random_password.lidarr_pgpass.result
+
+  notes = "Lidarr's role on the shared database/postgres cluster"
+
+  field {
+    name    = "terraform"
+    boolean = true
+  }
+}
+
+################################################################################
 # prowlarr pgcreds
 ################################################################################
 # Prowlarr's role on the SHARED database/postgres cluster, owning prowlarr_main
@@ -1127,6 +1155,37 @@ resource "bitwarden_item_login" "radarr" {
   }
 
   notes = "Radarr UI login, entered by hand on the first-run screen"
+
+  field {
+    name    = "terraform managed"
+    boolean = true
+  }
+}
+
+################################################################################
+# lidarr credentials
+################################################################################
+# Lidarr's own UI login, same as Sonarr's: typed into the first-run screen once
+# (docs/plans/2026-12-27-lidarr.md).
+resource "random_password" "lidarr_admin_password" {
+  length  = 32
+  special = false
+}
+
+resource "bitwarden_item_login" "lidarr" {
+  organization_id = var.terraform_organization
+  collection_ids  = [var.collection_id]
+
+  name     = "lidarr credentials"
+  username = "admin"
+  password = random_password.lidarr_admin_password.result
+
+  uri {
+    value = "https://lidarr.${local.domain}"
+    match = "host"
+  }
+
+  notes = "Lidarr UI login, entered by hand on the first-run screen"
 
   field {
     name    = "terraform managed"
