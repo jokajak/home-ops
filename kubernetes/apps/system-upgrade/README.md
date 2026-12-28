@@ -24,8 +24,11 @@ Kubernetes minor. Keep `talos/topf.yaml` compatible with the running fleet throu
 
 Before each Talos drain, tuppr waits for all CloudNativePG clusters to report Ready.
 Check `kubectl get clusters.postgresql.cnpg.io -A` if the plan waits in `HealthChecking`.
-A failed drain can leave a node cordoned. Confirm the upgrade Job has stopped and the
-node is healthy before uncordoning it. Don't bypass the database disruption budgets.
+With `policy.waitForVolumeDetach: true`, Tuppr manages draining, respects disruption
+budgets, waits for CSI volume detachment (bounded), and uncordons if the drain fails.
+It retries the batch a minute later. A failure after the upgrade Job starts can still
+leave a node cordoned; confirm the Job has stopped and the node is healthy before
+uncordoning it manually.
 
 A spec change retries a failed plan within its maintenance policy. If the spec is
 unchanged and the blocker is fixed, [reset only the failed plan](https://tuppr.home-operations.com/operations/#retry-a-failed-upgrade),
