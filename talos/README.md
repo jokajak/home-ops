@@ -76,7 +76,8 @@ active config to compare against, so review the full proposed configuration.
 `all/23-media-vlan.yaml.tpl` declares a VLAN link on the existing `ethSel0`
 parent on every node. It uses `.Data.mediaVlanId` from `topf.yaml` to name the
 link `ethSel0.<id>` and set `vlanID`. It deliberately assigns no host IP or route:
-the Home Assistant pod obtains its address via the Media Multus attachment.
+the Home Assistant and Jellyfin pods obtain their addresses via the Media Multus
+attachment.
 The node's switch port must carry the Media VLAN tag.
 
 The existing IoT `all/22-vlan.yaml.tpl` uses the same `VLANConfig` type but

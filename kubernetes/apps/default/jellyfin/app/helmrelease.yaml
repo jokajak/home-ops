@@ -31,7 +31,39 @@ spec:
         # PV is in-tree NFS, which ignores fsGroup, so its folder on the NAS is
         # owned by 568:568 (docs/plans/2026-12-24-nas-media-permissions.md).
         # No render/video groups: the pod has no GPU device.
+        #
+        # The Media VLAN interface is there for app discovery: apps such as Roku's
+        # broadcast on UDP 7359, which never leaves their own VLAN. Jellyfin
+        # answers with this interface's address, as http on 8096. That path skips
+        # the ingress, so neither TLS nor JELLYFIN_ALLOWLIST applies to it, and
+        # Cilium network policies don't cover Multus interfaces.
+        # Leave JELLYFIN_PublishedServerUrl unset: it would replace that address
+        # in every discovery answer.
         pod:
+          annotations:
+            # printf '02:00:00:%02X:%02X:%02X\n' $((RANDOM%256)) $((RANDOM%256)) $((RANDOM%256))
+            # 02 indicates a locally administered address
+            k8s.v1.cni.cncf.io/networks: |
+              [
+                {
+                  "name": "media-vlan",
+                  "interface": "net1",
+                  "namespace": "network-system",
+                  "mac": "02:00:00:B2:1B:BD"
+                }
+              ]
+          affinity:
+            nodeAffinity:
+              # Same nodes as Home Assistant, the other media-vlan pod: the pod
+              # can't start on a node without the host-side Media VLAN link
+              # (talos/all/23-media-vlan.yaml.tpl).
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/arch
+                        operator: In
+                        values:
+                          - amd64
           securityContext:
             runAsNonRoot: true
             runAsUser: 568

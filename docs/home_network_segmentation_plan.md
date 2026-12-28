@@ -287,6 +287,7 @@ This is intentionally handled **inside Kubernetes** using Multus.
 - Home Assistant is treated as a **first-class device on those VLANs**, not infrastructure
 
 No other workloads are allowed L2 access to the IoT or Media VLANs by default.
+Jellyfin is an explicit exception on the Media VLAN only, see §12.3.2.
 
 ---
 
@@ -329,7 +330,8 @@ With `MEDIA_VLAN_ID` set to the owner's Media VLAN ID, the pod-side name
 renders as `eth0.<id>`. The VLAN attachment itself is selected by the NAD's
 host-side `master` (`ethSel0.<id>`), not by the pod-side interface name.
 
-This annotation is **exclusive** to Home Assistant.
+This pair of attachments is **exclusive** to Home Assistant. The only other pod
+on the Media VLAN is Jellyfin (§12.3.2).
 
 ### 12.3.1 Ordered cutover (owner)
 
@@ -362,6 +364,28 @@ sandbox creation until Talos is updated; do not use a manual Kubernetes apply.
 
 This is an ordered one-time migration, not a new recurring reconciliation
 loop. From-scratch rebuilds use the Talos template and the Flux manifests.
+
+### 12.3.2 Exception: Jellyfin on the Media VLAN
+
+Apps such as Roku's find Jellyfin by broadcasting on UDP 7359, and a broadcast
+never leaves its own VLAN. So the Jellyfin pod has a `media-vlan` attachment
+too, as `net1`, and stays off the IoT VLAN. It is limited to amd64 nodes, like
+Home Assistant, and needs the same host link on every one of them.
+
+What the exception costs:
+
+- Every device on the Media VLAN can reach Jellyfin directly on 8096 over plain
+  HTTP. Neither the ingress TLS nor `JELLYFIN_ALLOWLIST` applies there, so
+  Jellyfin's own login is the only gate.
+- OPNsense doesn't see traffic inside one VLAN, and Cilium network policies don't
+  cover Multus interfaces, so neither can narrow it.
+- A compromised Jellyfin could reach every device on the Media VLAN.
+
+Jellyfin answers discovery with its `net1` address. Whereabouts assigns that
+address, so it can change when the pod is recreated; an app that saved the old
+one has to pick the server from its list again. Setting
+`JELLYFIN_PublishedServerUrl` makes discovery hand out that URL instead, which
+only helps once the devices can open it.
 
 ---
 
