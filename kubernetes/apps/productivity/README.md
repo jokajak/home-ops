@@ -14,6 +14,7 @@ Bitwarden, never in either app. See
 
 | App | Description | Manifest |
 | --- | --- | --- |
+| [anki](https://docs.ankiweb.net/sync-server.html) | Anki's own sync server: the desktop and phone apps sync flashcards here instead of AnkiWeb. Image built in `jokajak/containers`; no web page. Collections (SQLite) and media on `nfs-csi`. | [ks.yaml](./anki/ks.yaml) |
 | [forgejo](https://forgejo.org/) | Self-hosted git forge: repositories, issues, PRs, package registry. Own CNPG Postgres, shared dragonfly for cache/session/queue, repository tree on a static `Retain` NFS PV, git-over-SSH on its own LoadBalancer address. | [ks.yaml](./forgejo/ks.yaml) |
 | [homebox](https://homebox.software/) | House inventory: appliances and Z-Wave devices with warranty, manual, location and breaker fields, plus QR/asset-ID labels for the physical things. Own role on the shared CNPG Postgres, OIDC-only login, attachments on `nfs-csi`. | [ks.yaml](./homebox/ks.yaml) |
 | [mealie](https://mealie.io/) | Recipe manager and meal planner (data on a static `Retain` NFS PV). | [ks.yaml](./mealie/ks.yaml) |

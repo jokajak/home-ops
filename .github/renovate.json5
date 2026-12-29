@@ -149,6 +149,14 @@
       automerge: false,
     },
     {
+      // Anki's tags are 26.11 but also 26.11.1. Docker versioning only compares tags
+      // with the same number of parts, so it would never offer 26.11.1 from 26.11.
+      description: 'Offer Anki sync server patch releases',
+      matchDatasources: ['docker'],
+      matchPackageNames: ['ghcr.io/jokajak/anki-sync-server'],
+      versioning: 'loose',
+    },
+    {
       description: [
         'Flux Group',
       ],

@@ -1,0 +1,32 @@
+---
+# Not the shared templates/gatus/guarded: that one probes `/`, which this server
+# answers with a 404 because it has no web page. /health is its own check.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: anki-gatus-ep
+  labels:
+    gatus.io/enabled: "true"
+data:
+  config.yaml: |
+    endpoints:
+      # DNS must not resolve outside...
+      - name: "anki Exposure"
+        group: internal-guarded
+        url: 1.1.1.1
+        interval: 1m
+        ui:
+          hide-hostname: true
+          hide-url: true
+        dns:
+          query-name: "anki.${SECRET_DOMAIN:=internal}"
+          query-type: A
+        conditions:
+          - "len([BODY]) == 0"
+      # ...and the server must answer inside.
+      - name: "anki"
+        group: internal
+        url: "https://anki.${SECRET_DOMAIN:=internal}/health"
+        interval: 1m
+        conditions:
+          - "[STATUS] == 200"
