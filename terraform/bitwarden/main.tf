@@ -1252,6 +1252,33 @@ resource "bitwarden_item_login" "seerr_pgcreds" {
 }
 
 ################################################################################
+# spoolman pgcreds
+################################################################################
+# Spoolman's role on the SHARED database/postgres cluster, owning the `spoolman`
+# database (spools, filaments, label designs, settings). postgres-init
+# reconciles the role against this item on every start.
+resource "random_password" "spoolman_pgpass" {
+  length  = 32
+  special = false
+}
+
+resource "bitwarden_item_login" "spoolman_pgcreds" {
+  organization_id = var.terraform_organization
+  collection_ids  = [var.collection_id]
+
+  name     = "spoolman pgcreds"
+  username = "spoolman"
+  password = random_password.spoolman_pgpass.result
+
+  notes = "Spoolman's role on the shared database/postgres cluster"
+
+  field {
+    name    = "terraform"
+    boolean = true
+  }
+}
+
+################################################################################
 # mygarage credentials
 ################################################################################
 # Signs MyGarage's session JWTs and encrypts the settings rows it marks

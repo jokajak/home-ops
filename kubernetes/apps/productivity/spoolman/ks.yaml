@@ -1,0 +1,31 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cluster-apps-spoolman
+  namespace: flux-system
+spec:
+  targetNamespace: productivity
+  interval: 10m
+  path: "./kubernetes/apps/productivity/spoolman/app"
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: home-kubernetes
+  wait: true
+  # No volsync component: spools, filaments, label designs and settings are all
+  # in the shared Postgres (CNPG -> MinIO), and the pod has no claim of its own.
+  postBuild:
+    substitute:
+      APP: spoolman
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-settings
+      - kind: Secret
+        name: cluster-secrets
+  dependsOn:
+    - name: cluster-apps-external-secrets-bitwarden
+    # the shared cluster, not the operator: postgres-rw has to answer before
+    # init-db runs
+    - name: cluster-apps-cloudnative-pg-cluster
