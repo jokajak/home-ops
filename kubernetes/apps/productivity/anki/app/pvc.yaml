@@ -1,0 +1,22 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.26.1-standalone-strict/persistentvolumeclaim-v1.json
+# One folder per user: the collection (SQLite) plus its images and audio.
+#
+# SQLite in WAL mode on NFS is normally ruled out here, because WAL needs shared
+# memory that NFS can't provide. Anki is the documented exception: it takes an
+# exclusive lock before it turns WAL on, and SQLite then keeps the WAL index in the
+# process and creates no -shm file (https://sqlite.org/wal.html#noshm). That needs a
+# single writer, so keep one replica and the Recreate strategy. In return the pod is
+# not pinned to a node.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: anki-data
+  labels:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: nfs-csi
+  resources:
+    requests:
+      storage: 5Gi

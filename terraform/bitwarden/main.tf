@@ -1194,6 +1194,40 @@ resource "bitwarden_item_login" "lidarr" {
 }
 
 ################################################################################
+# anki credentials
+################################################################################
+# The login the Anki apps sync with. The server reads it at startup through the
+# anki ExternalSecret, and the owner types it into each Anki app once
+# (docs/plans/2026-12-29-anki-sync-server.md). The username is also the folder
+# name on the server, so don't change it. Alphanumeric so it can be typed on a
+# phone.
+resource "random_password" "anki_password" {
+  length  = 32
+  special = false
+}
+
+resource "bitwarden_item_login" "anki" {
+  organization_id = var.terraform_organization
+  collection_ids  = [var.collection_id]
+
+  name     = "anki credentials"
+  username = "anki"
+  password = random_password.anki_password.result
+
+  uri {
+    value = "https://anki.${local.domain}"
+    match = "host"
+  }
+
+  notes = "Login for the self-hosted Anki sync server, entered in each Anki app"
+
+  field {
+    name    = "terraform managed"
+    boolean = true
+  }
+}
+
+################################################################################
 # vpn-proxy credentials
 ################################################################################
 # Login for the HTTP proxy that qBittorrent's Gluetun container serves on port
