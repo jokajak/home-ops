@@ -25,7 +25,7 @@ spec:
           web:
             image:
               repository: ghcr.io/jokajak/sure-sync-web
-              tag: latest
+              tag: "bda7ecd6aed233b103d5ecb8c5ee4a2d6af38f60@sha256:bfa76599bc5dbf285c265681360698f228f4896791039772afbc0c193e399877"
               pullPolicy: Always
             env:
               <<: &env
@@ -50,7 +50,7 @@ spec:
           worker:
             image:
               repository: ghcr.io/jokajak/sure-sync-worker
-              tag: latest
+              tag: "bda7ecd6aed233b103d5ecb8c5ee4a2d6af38f60@sha256:18889aae05d4e69203d0950f830fb92627d827ad28a0cb30c4be474376dba07c"
               pullPolicy: Always
             env: *env
             envFrom: *secrets
