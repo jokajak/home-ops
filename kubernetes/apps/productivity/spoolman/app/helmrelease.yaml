@@ -1,0 +1,168 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+# Spoolman — 3D-printer filament: what is on the shelf, what each spool has
+# left, and a label designer whose QR codes open the spool's page.
+#
+# The address in those QR codes is NOT set here. Spoolman keeps it as a setting
+# in its database (Settings > General > Base URL) and, while that is empty, uses
+# whatever address the browser has open. Changing the hostname below therefore
+# breaks labels that are already printed.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: spoolman
+  namespace: productivity
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 3.7.3
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+      interval: 30m
+  maxHistory: 2
+  install:
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    controllers:
+      spoolman:
+        # Migrations run at startup, so never two versions at once.
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        initContainers:
+          # Creates the spoolman database and role on the shared cluster if they
+          # are not there yet, and re-syncs the role's password on every start.
+          init-db:
+            image:
+              repository: ghcr.io/home-operations/postgres-init
+              tag: 18.7
+            envFrom:
+              - secretRef:
+                  name: spoolman-pg-secret
+        containers:
+          app:
+            image:
+              repository: ghcr.io/donkie/spoolman
+              tag: 0.27.1
+            env:
+              TZ: "${TIMEZONE:=America/New_York}"
+              SPOOLMAN_DB_TYPE: postgres
+              SPOOLMAN_DB_HOST: postgres-rw.database.svc.cluster.local
+              SPOOLMAN_DB_PORT: "5432"
+              SPOOLMAN_DB_NAME: spoolman
+              # Spoolman has no login. This makes it refuse any other public
+              # hostname, so a web page can't reach it by pointing its own
+              # domain at the ingress (DNS rebinding). IP addresses, which the
+              # probes use, are always accepted.
+              SPOOLMAN_ALLOWED_HOSTS: spoolman.${SECRET_DOMAIN:=internal}
+              # Renovate handles new releases. That leaves one outbound
+              # connection: an hourly download of the SpoolmanDB filament
+              # catalog, which is searched locally and sends nothing back.
+              SPOOLMAN_UPDATE_CHECK: "FALSE"
+            envFrom:
+              # SPOOLMAN_DB_USERNAME / _PASSWORD
+              - secretRef:
+                  name: spoolman-pg-secret
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: &probe
+                    path: /api/v1/health
+                    port: &port 8000
+                  # first boot runs every migration
+                  periodSeconds: 5
+                  timeoutSeconds: 3
+                  failureThreshold: 60
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: *probe
+                  periodSeconds: 30
+                  timeoutSeconds: 3
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: *probe
+                  periodSeconds: 30
+                  timeoutSeconds: 3
+                  failureThreshold: 5
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+    defaultPodOptions:
+      # A Service named spoolman would otherwise inject SPOOLMAN_PORT=tcp://...,
+      # the name of Spoolman's own port setting.
+      enableServiceLinks: false
+      securityContext:
+        # The image's own `app` user. Started as 1000:1000, the entrypoint skips
+        # its usermod/gosu steps, which need root.
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: &gid 1000
+        fsGroup: *gid
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+    service:
+      app:
+        controller: spoolman
+        ports:
+          http:
+            port: *port
+    ingress:
+      app:
+        enabled: true
+        # LAN only
+        className: internal
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Spoolman
+          gethomepage.dev/description: Filament spools and labels
+          gethomepage.dev/group: Home
+          gethomepage.dev/icon: spoolman.svg
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=spoolman
+        hosts:
+          - host: &host spoolman.${SECRET_DOMAIN:=internal}
+            paths:
+              - path: /
+                pathType: Prefix
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts:
+              - *host
+            secretName: wildcard-cert-tls
+    persistence:
+      # Logs and the downloaded filament catalog, nothing that needs keeping.
+      # Spoolman exits at startup if it can't write here.
+      data:
+        type: emptyDir
+        globalMounts:
+          - path: /home/app/.local/share/spoolman
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
