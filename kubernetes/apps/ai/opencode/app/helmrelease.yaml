@@ -69,11 +69,15 @@ spec:
         ports:
           http:
             port: 4096
-    # Gateway API routes beside the Ingress, same hosts and backends. DNS
-    # stays on nginx until the swap, when the Gateway takes nginx's address.
+    # Served by the internal Gateway, which took nginx's internal address.
     # request 0s turns off Envoy's 15s default, which would cut long requests.
     route:
       app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: OpenCode
+          gethomepage.dev/group: AI
+          gethomepage.dev/description: Local coding agent
         hostnames:
           - opencode.${SECRET_DOMAIN:=internal}
         parentRefs:
@@ -86,26 +90,6 @@ spec:
                 port: 4096
             timeouts:
               request: 0s
-    ingress:
-      app:
-        enabled: true
-        className: internal
-        annotations:
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/name: OpenCode
-          gethomepage.dev/group: AI
-          gethomepage.dev/description: Local coding agent
-        hosts:
-          - host: &host opencode.${SECRET_DOMAIN:=internal}
-            paths:
-              - path: /
-                pathType: Prefix
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - hosts: [*host]
-            secretName: wildcard-cert-tls
     persistence:
       workspace:
         existingClaim: opencode

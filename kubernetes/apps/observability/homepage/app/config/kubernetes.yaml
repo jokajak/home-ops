@@ -2,4 +2,6 @@
 mode: cluster
 ingress: true
 traefik: false
-gateway: false
+# Internal apps carry their gethomepage.dev annotations on HTTPRoutes now;
+# external apps keep them on their Ingresses until the external swap.
+gateway: true

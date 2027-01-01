@@ -118,30 +118,6 @@ spec:
             enabled: true
             port: 10001
             protocol: UDP
-    ingress:
-      main:
-        # Off while in standby: unifi.${SECRET_DOMAIN} now routes to unifi-os.
-        enabled: false
-        className: internal
-        annotations:
-          nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/name: UniFi
-          gethomepage.dev/description: Network controller
-          gethomepage.dev/group: Admin
-          gethomepage.dev/icon: unifi.svg
-          gethomepage.dev/pod-selector: app.kubernetes.io/name=unifi
-        hosts:
-          - host: &host "unifi.${SECRET_DOMAIN:=internal}"
-            paths:
-              - path: /
-                service:
-                  identifier: main
-                  port: http
-        tls:
-          - hosts:
-              - *host
-            secretName: wildcard-cert-tls
     persistence:
       config:
         enabled: true

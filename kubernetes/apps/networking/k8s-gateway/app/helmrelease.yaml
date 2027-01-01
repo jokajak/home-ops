@@ -46,9 +46,10 @@ spec:
           - name: k8s_gateway
             parameters: ${SECRET_DOMAIN:=internal}
             # Order matters: the first resource type with a match answers.
-            # Ingress comes first while every host has a route beside its
-            # Ingress, so names keep nginx's address. Each swap gives the
-            # Gateway nginx's address, so the answer doesn't change then.
+            # Internal names have only HTTPRoutes now, on the internal Gateway
+            # at nginx's old internal address. External names still have an
+            # Ingress beside their route, and Ingress comes first so they keep
+            # nginx's external address until the external swap.
             configBlock: |-
               apex k8s-gateway.networking
               ttl 1

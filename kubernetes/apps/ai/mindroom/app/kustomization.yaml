@@ -8,7 +8,6 @@ resources:
   - ./tuwunel.yaml
   - ./runtime.yaml
   - ./client.yaml
-  - ./ingress.yaml
   - ./httproute.yaml
 configMapGenerator:
   - name: mindroom-config

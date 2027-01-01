@@ -60,11 +60,17 @@ spec:
         ports:
           http:
             port: 80
-    # Gateway API routes beside the Ingress, same hosts and backends. DNS
-    # stays on nginx until the swap, when the Gateway takes nginx's address.
+    # Served by the internal Gateway, which took nginx's internal address.
     # request 0s turns off Envoy's 15s default, which would cut long requests.
     route:
       app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Subscriptions
+          gethomepage.dev/description: Subscription and bill tracker
+          gethomepage.dev/group: Productivity
+          gethomepage.dev/icon: mdi-cash-multiple
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=wallos
         hostnames:
           - subs.${SECRET_DOMAIN:=internal}
         parentRefs:
@@ -77,28 +83,6 @@ spec:
                 port: 80
             timeouts:
               request: 0s
-    ingress:
-      app:
-        enabled: true
-        className: internal
-        annotations:
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/name: Subscriptions
-          gethomepage.dev/description: Subscription and bill tracker
-          gethomepage.dev/group: Productivity
-          gethomepage.dev/icon: mdi-cash-multiple
-          gethomepage.dev/pod-selector: app.kubernetes.io/name=wallos
-        hosts:
-          - host: &host subs.${SECRET_DOMAIN:=internal}
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - hosts:
-              - *host
-            secretName: wildcard-cert-tls
     persistence:
       config:
         enabled: true

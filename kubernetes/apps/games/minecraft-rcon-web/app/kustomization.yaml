@@ -6,7 +6,6 @@ namespace: games
 
 resources:
   - helmrelease.yaml
-  - ingress.yaml
   - httproute.yaml
 
 configMapGenerator:

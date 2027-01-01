@@ -1,9 +1,13 @@
 ---
-# No spec.addresses: Cilium LB-IPAM picks each Gateway's address from the
-# pool, and the L2 announcement policy announces it, as it already does for
-# nginx. DNS follows the address through Gateway status, so nothing needs to
-# know it. Pin one (spec.addresses, IPAddress type) only if something outside
-# the cluster must target it, such as the WAN port-forward for `external`.
+# `internal` holds the address nginx's internal controller had
+# (INTERNAL_PROXY_CIDR_V4), so every internal name keeps answering on the same
+# address. Cilium turns spec.addresses into the lb-ipam-ips annotation on the
+# Gateway's Service; LB-IPAM hands the address over once nginx's Service is
+# gone, a gap of seconds. Removing spec.addresses later leaves that annotation
+# behind: delete the Service cilium-gateway-internal to let it re-allocate.
+#
+# `external` has no spec.addresses yet: LB-IPAM picks one from the pool until
+# the external swap gives it nginx's external address the same way.
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -11,6 +15,9 @@ metadata:
   namespace: networking
 spec:
   gatewayClassName: cilium
+  addresses:
+    - type: IPAddress
+      value: ${INTERNAL_PROXY_CIDR_V4}
   listeners:
     - name: http
       protocol: HTTP

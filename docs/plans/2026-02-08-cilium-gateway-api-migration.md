@@ -322,8 +322,8 @@ kubectl get httproute -A   # every route should show its parent Accepted
   equivalent without a CiliumNetworkPolicy; decide at the external swap.
 - **Home Assistant trusted proxies.** HA answers 400 when `X-Forwarded-For` comes from an address
   outside `HASS_HTTP_TRUSTED_PROXY_*` (`${SERVICE_CIDR}`, `${NODE_CIDR}` today). Cilium's Envoy
-  may reach the pod from a different source than nginx did; the `curl --resolve` test above shows
-  it. If it returns 400, add the cluster's pod CIDR to the trusted proxies before the swap.
+  reached HA from the node addresses and the test returned 400; trusting the node range in HA's
+  network settings fixed it (2027-01-01).
 - **Body size.** Envoy imposes no body limit on streamed requests, so forgejo's and minio's
   `proxy-body-size: 0` needs nothing.
 
@@ -342,8 +342,23 @@ One merge:
      - type: IPAddress
        value: ${INTERNAL_PROXY_CIDR_V4}
    ```
-3. Restore `resources HTTPRoute Ingress Service` in k8s-gateway and `gateway-httproute` in
-   external-dns (both only matter for hosts added later; the address is already right).
+3. Keep `resources Ingress HTTPRoute Service` in k8s-gateway and `sources: ["crd", "ingress"]`
+   in external-dns. Internal names have no Ingress left, so k8s-gateway answers them from their
+   routes; external names still have an Ingress, which must win until the external swap (their
+   routes sit on the external Gateway's temporary address). Restore `HTTPRoute` first and
+   `gateway-httproute` at the external swap.
+4. Homepage: `gateway: true` in its `kubernetes.yaml`, read access to `httproutes` and `gateways`,
+   and the `gethomepage.dev/*` annotations moved from each internal Ingress to its route.
+5. UniFi OS serves HTTPS only, with a self-signed certificate for `unifi.local` (a DNS SAN too).
+   The swap leaves it without a route (chosen 2027-01-01, so the swap doesn't wait on the
+   certificate); a follow-up adds the route. Its route has a `BackendTLSPolicy` with `hostname: unifi.local` and that certificate, as the CA,
+   in a ConfigMap (`ca.crt`). Cilium 1.20 supports BackendTLSPolicy with ConfigMap CA refs and
+   checks the SAN. The certificate expires 2029-03-28; a new one means a new `ca.crt`.
+
+Prerequisite besides 1715: `https://home...` returns 200 through the Gateway. Home Assistant
+sees the node addresses (not the pod range) as the Gateway's source, and keeps its trusted proxies
+in its own storage since the 2026.12 YAML migration (Settings > System > Network), so the
+`HASS_HTTP_TRUSTED_PROXY_*` variables are unused; done by hand 2027-01-01.
 
 **Verify.** `kubectl -n networking get gateway internal` shows the old nginx address,
 Programmed True; a few app hosts load by name.

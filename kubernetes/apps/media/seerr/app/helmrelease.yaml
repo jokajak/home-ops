@@ -127,11 +127,19 @@ spec:
           http:
             port: *port
 
-    # Gateway API routes beside the Ingress, same hosts and backends. DNS
-    # stays on nginx until the swap, when the Gateway takes nginx's address.
+    # Served by the internal Gateway, which took nginx's internal address.
     # request 0s turns off Envoy's 15s default, which would cut long requests.
+    # LAN only (internal Gateway), like Radarr and Sonarr. Jellyfin itself is
+    # external; moving this one there too is a separate decision.
     route:
       app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Requests
+          gethomepage.dev/description: Ask for movies and shows (sign in with Jellyfin)
+          gethomepage.dev/group: Media
+          gethomepage.dev/icon: jellyseerr.svg
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=seerr
         hostnames:
           - requests.${SECRET_DOMAIN:=internal}
         parentRefs:
@@ -144,29 +152,6 @@ spec:
                 port: 5055
             timeouts:
               request: 0s
-    ingress:
-      app:
-        # LAN only, like Radarr and Sonarr. Jellyfin itself is on the external
-        # class; moving this one there too is a separate decision.
-        className: internal
-        annotations:
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/name: Requests
-          gethomepage.dev/description: Ask for movies and shows (sign in with Jellyfin)
-          gethomepage.dev/group: Media
-          gethomepage.dev/icon: jellyseerr.svg
-          gethomepage.dev/pod-selector: app.kubernetes.io/name=seerr
-        hosts:
-          - host: &host "requests.${SECRET_DOMAIN:=internal}"
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - hosts:
-              - *host
-
     persistence:
       config:
         existingClaim: seerr-config-nfs

@@ -131,29 +131,9 @@ spec:
             port: 10001
             targetPort: 10002
             protocol: UDP
-    ingress:
-      main:
-        enabled: true
-        className: internal
-        annotations:
-          nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/name: UniFi
-          gethomepage.dev/description: UniFi OS Server
-          gethomepage.dev/group: Admin
-          gethomepage.dev/icon: unifi.svg
-          gethomepage.dev/pod-selector: app.kubernetes.io/name=unifi-os
-        hosts:
-          - host: &host "unifi.${SECRET_DOMAIN:=internal}"
-            paths:
-              - path: /
-                service:
-                  identifier: main
-                  port: http
-        tls:
-          - hosts:
-              - *host
-            secretName: wildcard-cert-tls
+    # No route yet: UniFi OS serves HTTPS only, self-signed for unifi.local,
+    # and the Gateway must be told to trust that certificate first. The web
+    # page is at UniFi OS's own address until the follow-up adds the route.
     persistence:
       data:
         enabled: true

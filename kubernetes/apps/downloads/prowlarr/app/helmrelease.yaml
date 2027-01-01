@@ -117,11 +117,17 @@ spec:
           http:
             port: *port
 
-    # Gateway API routes beside the Ingress, same hosts and backends. DNS
-    # stays on nginx until the swap, when the Gateway takes nginx's address.
+    # Served by the internal Gateway, which took nginx's internal address.
     # request 0s turns off Envoy's 15s default, which would cut long requests.
     route:
       app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Prowlarr
+          gethomepage.dev/description: Indexer manager for Sonarr and Radarr (via VPN)
+          gethomepage.dev/group: Downloads
+          gethomepage.dev/icon: prowlarr.svg
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=prowlarr
         hostnames:
           - '{{ .Release.Name }}.${SECRET_DOMAIN:=internal}'
         parentRefs:
@@ -134,27 +140,6 @@ spec:
                 port: 9696
             timeouts:
               request: 0s
-    ingress:
-      app:
-        className: internal
-        annotations:
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/name: Prowlarr
-          gethomepage.dev/description: Indexer manager for Sonarr and Radarr (via VPN)
-          gethomepage.dev/group: Downloads
-          gethomepage.dev/icon: prowlarr.svg
-          gethomepage.dev/pod-selector: app.kubernetes.io/name=prowlarr
-        hosts:
-          - host: &host "{{ .Release.Name }}.${SECRET_DOMAIN:=internal}"
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - hosts:
-              - *host
-
     persistence:
       config:
         existingClaim: prowlarr-config-nfs

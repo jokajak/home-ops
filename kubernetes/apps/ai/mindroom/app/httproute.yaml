@@ -1,11 +1,17 @@
-# Gateway API routes beside the Ingresses in ingress.yaml, same hosts and
-# backends. DNS stays on nginx until the swap, when the Gateway takes nginx's
-# address. request 0s turns off Envoy's 15s default, which would cut long requests.
+# On the internal Gateway, which took nginx's internal address.
+# request 0s turns off Envoy's 15s default, which would cut long requests.
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: mindroom-chat
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: Chat
+    gethomepage.dev/description: Mindroom chat (trial)
+    gethomepage.dev/group: AI
+    gethomepage.dev/icon: mdi-robot
+    gethomepage.dev/pod-selector: app.kubernetes.io/name=mindroom-client
 spec:
   parentRefs:
     - name: internal
@@ -61,6 +67,7 @@ spec:
       timeouts:
         request: 0s
 ---
+# This only claims the discovery path; it does not replace an apex website.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -93,6 +100,13 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: mindroom-dashboard
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: Mindroom
+    gethomepage.dev/description: Mindroom runtime dashboard
+    gethomepage.dev/group: Admin
+    gethomepage.dev/icon: mdi-robot-outline
+    gethomepage.dev/pod-selector: app.kubernetes.io/name=mindroom-runtime
 spec:
   parentRefs:
     - name: internal

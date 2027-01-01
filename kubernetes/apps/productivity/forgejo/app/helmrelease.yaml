@@ -90,30 +90,6 @@ spec:
         annotations:
           external-dns.alpha.kubernetes.io/hostname: git-ssh.${SECRET_DOMAIN:=internal}
 
-    ingress:
-      enabled: true
-      className: internal
-      annotations:
-        gethomepage.dev/enabled: "true"
-        gethomepage.dev/name: Git
-        gethomepage.dev/description: Git forge (Forgejo)
-        gethomepage.dev/group: Productivity
-        gethomepage.dev/icon: forgejo.svg
-        gethomepage.dev/pod-selector: app.kubernetes.io/name=forgejo
-        # git pushes over HTTP are large and streamed; do not buffer them
-        nginx.ingress.kubernetes.io/proxy-body-size: "0"
-        nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
-      hosts:
-        - host: &host git.${SECRET_DOMAIN:=internal}
-          paths:
-            - path: /
-              pathType: Prefix
-              port: http
-      tls:
-        - hosts:
-            - *host
-          secretName: wildcard-cert-tls
-
     persistence:
       enabled: true
       # the PV/PVC pair is managed in pvc.yaml, not by the chart
@@ -164,7 +140,7 @@ spec:
         RUN_MODE: prod
 
         server:
-          DOMAIN: *host
+          DOMAIN: git.${SECRET_DOMAIN:=internal}
           ROOT_URL: https://git.${SECRET_DOMAIN:=internal}/
           # advertised in clone URLs; resolves to the SSH LoadBalancer above
           SSH_DOMAIN: git-ssh.${SECRET_DOMAIN:=internal}

@@ -109,21 +109,9 @@ spec:
         reloader.stakater.com/auto: "true"
       persistence:
         existingClaim: open-webui-data
+    # Served by the HTTPRoutes in httproute.yaml (internal Gateway).
     ingress:
-      className: internal
-      annotations:
-        gethomepage.dev/enabled: "true"
-        gethomepage.dev/name: Assistant
-        gethomepage.dev/description: Household AI assistant
-        gethomepage.dev/group: AI
-        gethomepage.dev/icon: open-webui.svg
-        gethomepage.dev/pod-selector: app.kubernetes.io/name=openwebui
-        # Turns run long and responses stream. Without these the connection is
-        # cut mid-answer.
-        nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
-        nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
-        nginx.ingress.kubernetes.io/proxy-body-size: "0"
-        nginx.ingress.kubernetes.io/proxy-buffering: "off"
+      enabled: false
 
     # ── LiteLLM ───────────────────────────────────────────────────────────────
     # The model catalogue lives in the chart (files/litellm-config.yaml).
@@ -142,27 +130,8 @@ spec:
         tag: 1.110.4
       persistence:
         existingClaim: litellm-token
-      # Kept, so other in-cluster consumers and the admin UI keep the hostname
-      # they already have. The Service behind it is now hearthai-litellm:4000.
       ingress:
-        enabled: true
-        className: internal
-        host: "llm.${SECRET_DOMAIN:=internal}"
-        annotations:
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/name: LiteLLM
-          gethomepage.dev/description: LLM router admin
-          gethomepage.dev/group: Admin
-          gethomepage.dev/icon: mdi-router-network
-          gethomepage.dev/pod-selector: app.kubernetes.io/name=litellm
-          # Coding CLIs come in through here, and a cold local prompt can take
-          # close to a minute before the first byte, which is the controller's
-          # default read timeout. Same four settings as Open WebUI's ingress.
-          nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
-          nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
-          nginx.ingress.kubernetes.io/proxy-body-size: "0"
-          nginx.ingress.kubernetes.io/proxy-buffering: "off"
-
+        enabled: false
     # ── Postgres ──────────────────────────────────────────────────────────────
     # See the warning at the top of this file. The shared cluster in the
     # `database` namespace serves the litellm database; the chart renders no

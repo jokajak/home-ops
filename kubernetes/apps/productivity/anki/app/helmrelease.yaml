@@ -90,8 +90,7 @@ spec:
             port: *port
 
     # No homepage tile: there is no web page, only the address the Anki apps sync to.
-    # Gateway API routes beside the Ingress, same hosts and backends. DNS
-    # stays on nginx until the swap, when the Gateway takes nginx's address.
+    # Served by the internal Gateway, which took nginx's internal address.
     # request 0s turns off Envoy's 15s default, which would cut long requests.
     route:
       app:
@@ -107,20 +106,6 @@ spec:
                 port: 8080
             timeouts:
               request: 0s
-    ingress:
-      app:
-        className: internal
-        hosts:
-          - host: &host "{{ .Release.Name }}.${SECRET_DOMAIN:=internal}"
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - hosts:
-              - *host
-
     persistence:
       config:
         existingClaim: anki-data
