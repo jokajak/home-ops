@@ -42,12 +42,21 @@ spec:
         limit:
           memory: 150Mi
     envoy:
+      # Envoy carries all Gateway traffic. This was `limit:`, which the chart
+      # ignores; `limits:` is the real key. The cni and operator blocks above
+      # and below have the same typo and are left alone on purpose: fixing them
+      # would start enforcing memory limits on the agent and operator.
       resources:
         requests:
           cpu: 100m
-          memory: 10Mi
-        limit:
-          memory: 100Mi
+          memory: 64Mi
+        limits:
+          memory: 256Mi
+    # Creates the `cilium` GatewayClass. Needs the Gateway API CRDs first, which
+    # is why this Kustomization depends on cluster-apps-gateway-api-crds.
+    # enableAlpn stays false (the default), so clients speak HTTP/1.1.
+    gatewayAPI:
+      enabled: true
     # NOTE: This might need to be set if you have more than one active NIC on your hosts
     # devices:
     #   - eno0

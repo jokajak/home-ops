@@ -1,0 +1,54 @@
+---
+# No spec.addresses: Cilium LB-IPAM picks each Gateway's address from the
+# pool, and the L2 announcement policy announces it, as it already does for
+# nginx. DNS follows the address through Gateway status, so nothing needs to
+# know it. Pin one (spec.addresses, IPAddress type) only if something outside
+# the cluster must target it, such as the WAN port-forward for `external`.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: internal
+  namespace: networking
+spec:
+  gatewayClassName: cilium
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Same  # only the https-redirect route
+    - name: https
+      protocol: HTTPS
+      port: 443
+      allowedRoutes:
+        namespaces:
+          from: All
+      tls:
+        certificateRefs:
+          # Same namespace as the Gateway, so no ReferenceGrant is needed.
+          - name: "${SECRET_DOMAIN/./-}-production-tls"
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: external
+  namespace: networking
+spec:
+  gatewayClassName: cilium
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Same  # only the https-redirect route
+    - name: https
+      protocol: HTTPS
+      port: 443
+      allowedRoutes:
+        namespaces:
+          from: All
+      tls:
+        certificateRefs:
+          - name: "${SECRET_DOMAIN/./-}-production-tls"
