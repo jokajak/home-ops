@@ -1,0 +1,22 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.26.1-standalone-strict/persistentvolumeclaim-v1.json
+# One SQLite file: the Home Assistant sign-in, the Spoolman address, the app's
+# settings and its log of what each print used. Which spool is in which tray is
+# kept in Spoolman.
+#
+# SQLite is fine on NFS here. Nothing in SpoolmanSync or in its database library
+# turns WAL on, so it keeps SQLite's default rollback journal, and there is one pod.
+#
+# The file holds a Home Assistant token, and so does its (encrypted) backup.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: spoolmansync-data
+  labels:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: nfs-csi
+  resources:
+    requests:
+      storage: 1Gi
