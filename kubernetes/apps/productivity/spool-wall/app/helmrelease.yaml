@@ -85,11 +85,18 @@ spec:
         ports:
           http:
             port: *port
-    # Gateway API routes beside the Ingress, same hosts and backends. DNS
-    # stays on nginx until the swap, when the Gateway takes nginx's address.
+    # Served by the internal Gateway, which took nginx's internal address.
     # request 0s turns off Envoy's 15s default, which would cut long requests.
     route:
       app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Spool Wall
+          gethomepage.dev/description: Filament spools by color
+          gethomepage.dev/group: Home
+          gethomepage.dev/icon: spoolman.svg
+          gethomepage.dev/href: https://spoolman.${SECRET_DOMAIN:=internal}/wall
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=spool-wall
         hostnames:
           - spoolman.${SECRET_DOMAIN:=internal}
         parentRefs:
@@ -106,32 +113,6 @@ spec:
                 port: 8080
             timeouts:
               request: 0s
-    ingress:
-      app:
-        enabled: true
-        # LAN only
-        className: internal
-        annotations:
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/name: Spool Wall
-          gethomepage.dev/description: Filament spools by color
-          gethomepage.dev/group: Home
-          gethomepage.dev/icon: spoolman.svg
-          gethomepage.dev/href: https://spoolman.${SECRET_DOMAIN:=internal}/wall
-          gethomepage.dev/pod-selector: app.kubernetes.io/name=spool-wall
-        hosts:
-          # Spoolman's own ingress has the rest of this hostname.
-          - host: &host spoolman.${SECRET_DOMAIN:=internal}
-            paths:
-              - path: /wall
-                pathType: Prefix
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - hosts:
-              - *host
-            secretName: wildcard-cert-tls
     persistence:
       app:
         type: configMap

@@ -76,11 +76,17 @@ spec:
         ports:
           http:
             port: 8081
-    # Gateway API routes beside the Ingress, same hosts and backends. DNS
-    # stays on nginx until the swap, when the Gateway takes nginx's address.
+    # Served by the internal Gateway, which took nginx's internal address.
     # request 0s turns off Envoy's 15s default, which would cut long requests.
     route:
       app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: MeTube
+          gethomepage.dev/description: Download video/audio via yt-dlp
+          gethomepage.dev/group: Downloads
+          gethomepage.dev/icon: metube.svg
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=metube
         hostnames:
           - '{{ .Release.Name }}.${SECRET_DOMAIN:=internal}'
         parentRefs:
@@ -93,26 +99,6 @@ spec:
                 port: 8081
             timeouts:
               request: 0s
-    ingress:
-      app:
-        className: internal
-        annotations:
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/name: MeTube
-          gethomepage.dev/description: Download video/audio via yt-dlp
-          gethomepage.dev/group: Downloads
-          gethomepage.dev/icon: metube.svg
-          gethomepage.dev/pod-selector: app.kubernetes.io/name=metube
-        hosts:
-          - host: &host "{{ .Release.Name }}.${SECRET_DOMAIN:=internal}"
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - hosts:
-              - *host
     persistence:
       config:
         enabled: true

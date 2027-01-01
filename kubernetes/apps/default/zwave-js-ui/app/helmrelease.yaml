@@ -83,11 +83,17 @@ spec:
           websocket:
             enabled: true
             port: 3000
-    # Gateway API routes beside the Ingress, same hosts and backends. DNS
-    # stays on nginx until the swap, when the Gateway takes nginx's address.
+    # Served by the internal Gateway, which took nginx's internal address.
     # request 0s turns off Envoy's 15s default, which would cut long requests.
     route:
       main:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Z-Wave JS
+          gethomepage.dev/description: Z-Wave device management
+          gethomepage.dev/group: Home
+          gethomepage.dev/icon: z-wave-js-ui.svg
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=zwave-js-ui
         hostnames:
           - zwave.${SECRET_DOMAIN:=internal}
         parentRefs:
@@ -100,26 +106,6 @@ spec:
                 port: 8091
             timeouts:
               request: 0s
-    ingress:
-      main:
-        className: internal
-        annotations:
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/name: Z-Wave JS
-          gethomepage.dev/description: Z-Wave device management
-          gethomepage.dev/group: Home
-          gethomepage.dev/icon: z-wave-js-ui.svg
-          gethomepage.dev/pod-selector: app.kubernetes.io/name=zwave-js-ui
-        hosts:
-          - host: &host "zwave.${SECRET_DOMAIN:=internal}"
-            paths:
-              - path: /
-                service:
-                  identifier: main
-                  port: http
-        tls:
-          - hosts:
-              - *host
     persistence:
       usb:
         enabled: true

@@ -133,11 +133,17 @@ spec:
           http:
             port: *port
 
-    # Gateway API routes beside the Ingress, same hosts and backends. DNS
-    # stays on nginx until the swap, when the Gateway takes nginx's address.
+    # Served by the internal Gateway, which took nginx's internal address.
     # request 0s turns off Envoy's 15s default, which would cut long requests.
     route:
       app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Lidarr
+          gethomepage.dev/description: Music library manager (renames and files into Jellyfin)
+          gethomepage.dev/group: Downloads
+          gethomepage.dev/icon: lidarr.svg
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=lidarr
         hostnames:
           - '{{ .Release.Name }}.${SECRET_DOMAIN:=internal}'
         parentRefs:
@@ -150,27 +156,6 @@ spec:
                 port: 8686
             timeouts:
               request: 0s
-    ingress:
-      app:
-        className: internal
-        annotations:
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/name: Lidarr
-          gethomepage.dev/description: Music library manager (renames and files into Jellyfin)
-          gethomepage.dev/group: Downloads
-          gethomepage.dev/icon: lidarr.svg
-          gethomepage.dev/pod-selector: app.kubernetes.io/name=lidarr
-        hosts:
-          - host: &host "{{ .Release.Name }}.${SECRET_DOMAIN:=internal}"
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - hosts:
-              - *host
-
     persistence:
       config:
         existingClaim: lidarr-config-nfs

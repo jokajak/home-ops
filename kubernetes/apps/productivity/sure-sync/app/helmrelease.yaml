@@ -70,11 +70,15 @@ spec:
         ports:
           http:
             port: 8000
-    # Gateway API routes beside the Ingress, same hosts and backends. DNS
-    # stays on nginx until the swap, when the Gateway takes nginx's address.
+    # Served by the internal Gateway, which took nginx's internal address.
     # request 0s turns off Envoy's 15s default, which would cut long requests.
     route:
       app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Sure Sync
+          gethomepage.dev/group: Productivity
+          gethomepage.dev/description: Local transaction ingestion
         hostnames:
           - sure-sync.${SECRET_DOMAIN:=internal}
         parentRefs:
@@ -87,26 +91,6 @@ spec:
                 port: 8000
             timeouts:
               request: 0s
-    ingress:
-      app:
-        enabled: true
-        className: internal
-        annotations:
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/name: Sure Sync
-          gethomepage.dev/group: Productivity
-          gethomepage.dev/description: Local transaction ingestion
-        hosts:
-          - host: &host sure-sync.${SECRET_DOMAIN:=internal}
-            paths:
-              - path: /
-                pathType: Prefix
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - hosts: [*host]
-            secretName: wildcard-cert-tls
     persistence:
       data:
         enabled: true

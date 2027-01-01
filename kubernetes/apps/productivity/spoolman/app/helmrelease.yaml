@@ -131,11 +131,17 @@ spec:
         ports:
           http:
             port: *port
-    # Gateway API routes beside the Ingress, same hosts and backends. DNS
-    # stays on nginx until the swap, when the Gateway takes nginx's address.
+    # Served by the internal Gateway, which took nginx's internal address.
     # request 0s turns off Envoy's 15s default, which would cut long requests.
     route:
       app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Spoolman
+          gethomepage.dev/description: Filament spools and labels
+          gethomepage.dev/group: Home
+          gethomepage.dev/icon: spoolman.svg
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=spoolman
         hostnames:
           - spoolman.${SECRET_DOMAIN:=internal}
         parentRefs:
@@ -148,30 +154,6 @@ spec:
                 port: 8000
             timeouts:
               request: 0s
-    ingress:
-      app:
-        enabled: true
-        # LAN only
-        className: internal
-        annotations:
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/name: Spoolman
-          gethomepage.dev/description: Filament spools and labels
-          gethomepage.dev/group: Home
-          gethomepage.dev/icon: spoolman.svg
-          gethomepage.dev/pod-selector: app.kubernetes.io/name=spoolman
-        hosts:
-          - host: &host spoolman.${SECRET_DOMAIN:=internal}
-            paths:
-              - path: /
-                pathType: Prefix
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - hosts:
-              - *host
-            secretName: wildcard-cert-tls
     persistence:
       # Logs and the downloaded filament catalog, nothing that needs keeping.
       # Spoolman exits at startup if it can't write here.

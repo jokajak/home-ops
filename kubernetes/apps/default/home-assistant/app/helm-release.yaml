@@ -110,11 +110,17 @@ spec:
         ports:
           http:
             port: 8123
-    # Gateway API routes beside the Ingress, same hosts and backends. DNS
-    # stays on nginx until the swap, when the Gateway takes nginx's address.
+    # Served by the internal Gateway, which took nginx's internal address.
     # request 0s turns off Envoy's 15s default, which would cut long requests.
     route:
       app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Home Assistant
+          gethomepage.dev/description: Home automation hub
+          gethomepage.dev/group: Home
+          gethomepage.dev/icon: home-assistant.svg
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=home-assistant
         hostnames:
           - home.${SECRET_DOMAIN:=internal}
         parentRefs:
@@ -127,28 +133,6 @@ spec:
                 port: 8123
             timeouts:
               request: 0s
-    ingress:
-      app:
-        enabled: true
-        className: internal
-        annotations:
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/name: Home Assistant
-          gethomepage.dev/description: Home automation hub
-          gethomepage.dev/group: Home
-          gethomepage.dev/icon: home-assistant.svg
-          gethomepage.dev/pod-selector: app.kubernetes.io/name=home-assistant
-        hosts:
-          - host: &host "home.${SECRET_DOMAIN:=internal}"
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - hosts:
-              - *host
-            secretName: wildcard-cert-tls
     persistence:
       config:
         enabled: true

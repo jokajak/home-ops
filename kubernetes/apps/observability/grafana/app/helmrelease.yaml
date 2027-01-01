@@ -272,21 +272,6 @@ spec:
         labelValue: ""
     serviceMonitor:
       enabled: true
-    ingress:
-      enabled: true
-      ingressClassName: internal
-      annotations:
-        gethomepage.dev/enabled: "true"
-        gethomepage.dev/name: Grafana
-        gethomepage.dev/description: Metrics and log dashboards
-        gethomepage.dev/group: Admin
-        gethomepage.dev/icon: grafana.svg
-        gethomepage.dev/pod-selector: app.kubernetes.io/name=grafana
-      hosts:
-        - &host "grafana.${SECRET_DOMAIN:=internal}"
-      tls:
-        - hosts:
-            - *host
     persistence:
       enabled: true
       storageClassName: nfs-csi

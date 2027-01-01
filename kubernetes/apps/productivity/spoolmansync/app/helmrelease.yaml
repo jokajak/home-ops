@@ -114,11 +114,19 @@ spec:
         ports:
           http:
             port: *port
-    # Gateway API routes beside the Ingress, same hosts and backends. DNS
-    # stays on nginx until the swap, when the Gateway takes nginx's address.
+    # Served by the internal Gateway, which took nginx's internal address.
     # request 0s turns off Envoy's 15s default, which would cut long requests.
+    # LAN only (internal Gateway), and it has to stay that way: SpoolmanSync
+    # has no login, and it is signed in to Home Assistant.
     route:
       app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: SpoolmanSync
+          gethomepage.dev/description: Which spool is in which AMS slot
+          gethomepage.dev/group: Home
+          gethomepage.dev/icon: mdi-printer-3d-nozzle
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=spoolmansync
         hostnames:
           - spoolmansync.${SECRET_DOMAIN:=internal}
         parentRefs:
@@ -131,31 +139,6 @@ spec:
                 port: 3000
             timeouts:
               request: 0s
-    ingress:
-      app:
-        enabled: true
-        # LAN only, and it has to stay that way: SpoolmanSync has no login, and it
-        # is signed in to Home Assistant.
-        className: internal
-        annotations:
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/name: SpoolmanSync
-          gethomepage.dev/description: Which spool is in which AMS slot
-          gethomepage.dev/group: Home
-          gethomepage.dev/icon: mdi-printer-3d-nozzle
-          gethomepage.dev/pod-selector: app.kubernetes.io/name=spoolmansync
-        hosts:
-          - host: &host spoolmansync.${SECRET_DOMAIN:=internal}
-            paths:
-              - path: /
-                pathType: Prefix
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - hosts:
-              - *host
-            secretName: wildcard-cert-tls
     persistence:
       data:
         existingClaim: spoolmansync-data

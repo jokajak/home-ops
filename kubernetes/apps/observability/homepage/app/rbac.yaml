@@ -1,7 +1,8 @@
 ---
 # Read-only access for Homepage's service discovery (cluster mode). Verbs and
 # resources follow the upstream Kubernetes install docs, minus the Traefik
-# IngressRoute and Gateway API rules, which this cluster does not use.
+# IngressRoute rules, which this cluster does not use. Gateways are read to
+# pick http or https for each route's link.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -18,6 +19,9 @@ rules:
     verbs: ["get", "list"]
   - apiGroups: ["networking.k8s.io"]
     resources: ["ingresses"]
+    verbs: ["get", "list"]
+  - apiGroups: ["gateway.networking.k8s.io"]
+    resources: ["httproutes", "gateways"]
     verbs: ["get", "list"]
   - apiGroups: ["metrics.k8s.io"]
     resources: ["nodes", "pods"]

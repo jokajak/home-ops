@@ -197,11 +197,17 @@ spec:
         ports:
           http:
             port: 5678
-    # Gateway API routes beside the Ingress, same hosts and backends. DNS
-    # stays on nginx until the swap, when the Gateway takes nginx's address.
+    # Served by the internal Gateway, which took nginx's internal address.
     # request 0s turns off Envoy's 15s default, which would cut long requests.
     route:
       app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: n8n
+          gethomepage.dev/description: Workflow automation
+          gethomepage.dev/group: AI
+          gethomepage.dev/icon: n8n.svg
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=n8n
         hostnames:
           - n8n.${SECRET_DOMAIN:=internal}
         parentRefs:
@@ -214,35 +220,6 @@ spec:
                 port: 5678
             timeouts:
               request: 0s
-    ingress:
-      app:
-        enabled: true
-        className: internal
-        annotations:
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/name: n8n
-          gethomepage.dev/description: Workflow automation
-          gethomepage.dev/group: AI
-          gethomepage.dev/icon: n8n.svg
-          gethomepage.dev/pod-selector: app.kubernetes.io/name=n8n
-          # The editor holds a long-lived push connection for execution
-          # progress, and a workflow can legitimately run for minutes. Without
-          # these the UI drops it and reconnects in a loop.
-          nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
-          nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
-          # Workflows move files; the default 1m cap is too small for that.
-          nginx.ingress.kubernetes.io/proxy-body-size: "0"
-        hosts:
-          - host: *host
-            paths:
-              - path: /
-                pathType: Prefix
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - hosts:
-              - *host
     persistence:
       data:
         existingClaim: n8n-data

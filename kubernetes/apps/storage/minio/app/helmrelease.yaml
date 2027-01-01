@@ -68,11 +68,18 @@ spec:
           s3:
             port: 9000
 
-    # Gateway API routes beside the Ingress, same hosts and backends. DNS
-    # stays on nginx until the swap, when the Gateway takes nginx's address.
+    # Served by the internal Gateway, which took nginx's internal address.
     # request 0s turns off Envoy's 15s default, which would cut long requests.
     route:
       minio:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: MinIO
+          gethomepage.dev/description: Object storage console
+          gethomepage.dev/group: Admin
+          gethomepage.dev/icon: minio.svg
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=minio
+          gethomepage.dev/href: https://minio.${SECRET_DOMAIN:=internal}
         hostnames:
           - minio.${SECRET_DOMAIN:=internal}
         parentRefs:
@@ -98,31 +105,6 @@ spec:
                 port: 9000
             timeouts:
               request: 0s
-    ingress:
-      main:
-        className: internal
-        annotations:
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/name: MinIO
-          gethomepage.dev/description: Object storage console
-          gethomepage.dev/group: Admin
-          gethomepage.dev/icon: minio.svg
-          gethomepage.dev/pod-selector: app.kubernetes.io/name=minio
-          gethomepage.dev/href: https://minio.${SECRET_DOMAIN:=internal}
-        hosts:
-          - host: "minio.${SECRET_DOMAIN:=internal}"
-            paths:
-              - path: /
-                service:
-                  identifier: main
-                  port: http
-          - host: "s3.${SECRET_DOMAIN:=internal}"
-            paths:
-              - path: /
-                service:
-                  identifier: main
-                  port: s3
-
     persistence:
       data:
         enabled: true

@@ -100,11 +100,17 @@ spec:
         ports:
           http:
             port: 2283
-    # Gateway API routes beside the Ingress, same hosts and backends. DNS
-    # stays on nginx until the swap, when the Gateway takes nginx's address.
+    # Served by the internal Gateway, which took nginx's internal address.
     # request 0s turns off Envoy's 15s default, which would cut long requests.
     route:
       main:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Photos
+          gethomepage.dev/description: Photo and video backup (Immich)
+          gethomepage.dev/group: Media
+          gethomepage.dev/icon: immich.svg
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=immich-server
         hostnames:
           - photos.${SECRET_DOMAIN:=internal}
         parentRefs:
@@ -117,34 +123,6 @@ spec:
                 port: 2283
             timeouts:
               request: 0s
-    ingress:
-      main:
-        enabled: true
-        className: internal
-        annotations:
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/name: Photos
-          gethomepage.dev/description: Photo and video backup (Immich)
-          gethomepage.dev/group: Media
-          gethomepage.dev/icon: immich.svg
-          gethomepage.dev/pod-selector: app.kubernetes.io/name=immich-server
-          nginx.ingress.kubernetes.io/proxy-body-size: "0"
-          # Stream large uploads straight to immich-server instead of buffering
-          # the whole body to a temp file at the ingress (avoids OOM during
-          # concurrent multi-MB HTTP/2 uploads from the mobile app).
-          nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
-        hosts:
-          - host: &host photos.${SECRET_DOMAIN:=internal}
-            paths:
-              - path: /
-                pathType: Prefix
-                service:
-                  identifier: main
-                  port: http
-        tls:
-          - hosts:
-              - *host
-            secretName: wildcard-cert-tls
     persistence:
       data:
         enabled: true
