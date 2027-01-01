@@ -30,6 +30,13 @@ spec:
       service:
         annotations:
           external-dns.alpha.kubernetes.io/hostname: external.${SECRET_DOMAIN:=internal}
+          # Pins the address LB-IPAM gave this Service, so it survives
+          # the Service being recreated and the external Gateway can take
+          # it over when nginx goes. EXTERNAL_PROXY_CIDR_V4 (cluster-settings)
+          # must be the plain address the Service has today: another
+          # value moves it, and a /32 pins nothing. See the migration
+          # plan in docs/plans/.
+          lbipam.cilium.io/ips: ${EXTERNAL_PROXY_CIDR_V4}
         externalTrafficPolicy: Cluster
       ingressClassResource:
         name: external
