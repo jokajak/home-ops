@@ -1,0 +1,146 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+# SpoolmanSync — watches the Bambu printers through Home Assistant and takes the
+# filament each print used off the right spool in Spoolman.
+#
+# Connected once, by hand, in its own Settings page. There is no environment
+# variable for either address, and Home Assistant's token comes from signing in:
+#
+#   Home Assistant: https://home.${SECRET_DOMAIN}. Your browser is sent there to
+#     sign in, so the in-cluster Service address doesn't work.
+#   Spoolman: http://spoolman:8000. Use the short name: Spoolman refuses a name
+#     with a dot in it unless it is in SPOOLMAN_ALLOWED_HOSTS.
+#
+# Then pick the spool in each tray on the dashboard. Run only one SpoolmanSync:
+# every connected copy takes the filament off again.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: spoolmansync
+  namespace: productivity
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 3.7.3
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+      interval: 30m
+  maxHistory: 2
+  install:
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    controllers:
+      spoolmansync:
+        # Two at once would count a print twice, and share one SQLite file.
+        replicas: 1
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: ghcr.io/gibz104/spoolmansync
+              tag: 2.4.3
+            env:
+              TZ: "${TIMEZONE:=America/New_York}"
+              # An existing Home Assistant, not the one SpoolmanSync can bundle
+              HA_MODE: external
+              # Where Home Assistant sends the browser back to after signing in
+              NEXTAUTH_URL: https://spoolmansync.${SECRET_DOMAIN:=internal}
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  # The dashboard page itself. It loads without Home Assistant or
+                  # Spoolman, so neither being down restarts this pod.
+                  httpGet: &probe
+                    path: /
+                    port: &port 3000
+                  # database migrations run before the server starts
+                  periodSeconds: 5
+                  timeoutSeconds: 3
+                  failureThreshold: 60
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: *probe
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: *probe
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+                memory: 192Mi
+              limits:
+                memory: 768Mi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        # The image starts as root but only writes to /data. 1000 is the `node`
+        # user of its base image.
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: &gid 1000
+        fsGroup: *gid
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+    service:
+      app:
+        controller: spoolmansync
+        ports:
+          http:
+            port: *port
+    ingress:
+      app:
+        enabled: true
+        # LAN only, and it has to stay that way: SpoolmanSync has no login, and it
+        # is signed in to Home Assistant.
+        className: internal
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: SpoolmanSync
+          gethomepage.dev/description: Which spool is in which AMS slot
+          gethomepage.dev/group: Home
+          gethomepage.dev/icon: mdi-printer-3d-nozzle
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=spoolmansync
+        hosts:
+          - host: &host spoolmansync.${SECRET_DOMAIN:=internal}
+            paths:
+              - path: /
+                pathType: Prefix
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts:
+              - *host
+            secretName: wildcard-cert-tls
+    persistence:
+      data:
+        existingClaim: spoolmansync-data
+        globalMounts:
+          - path: /data

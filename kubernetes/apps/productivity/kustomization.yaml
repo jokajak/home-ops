@@ -12,6 +12,7 @@ resources:
   - ./paperless/ks.yaml
   - ./spool-wall/ks.yaml
   - ./spoolman/ks.yaml
+  - ./spoolmansync/ks.yaml
   - ./sure/ks.yaml
   - ./sure-sync/ks.yaml
   - ./vikunja/ks.yaml

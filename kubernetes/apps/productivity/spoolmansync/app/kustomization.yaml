@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: productivity
+labels:
+  - pairs:
+      app.kubernetes.io/name: spoolmansync
+      app.kubernetes.io/instance: spoolmansync
+      app.kubernetes.io/part-of: spoolmansync
+resources:
+  - ./helmrelease.yaml
+  - ./pvc.yaml
+  - ../../../../templates/gatus/guarded
