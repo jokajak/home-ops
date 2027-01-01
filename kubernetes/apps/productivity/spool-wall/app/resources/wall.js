@@ -78,54 +78,85 @@ export function family(code) {
 /** Where a spool sits on the wall, and every color you'd find it under. */
 export function colorsOf(spool) {
 	const found = [...new Set(spool.colors.filter(parse).map(family))];
-	if (!found.length) return { shelf: 'No color set', finds: ['No color set'] };
+	if (!found.length) return { color: 'No color set', finds: ['No color set'] };
 	const multi = spool.colors.filter(parse).length > 1;
-	return multi ? { shelf: 'Multicolor', finds: ['Multicolor', ...found] } : { shelf: found[0], finds: found };
+	return multi ? { color: 'Multicolor', finds: ['Multicolor', ...found] } : { color: found[0], finds: found };
 }
 
-/** 0 to 1, or null when Spoolman doesn't know how much was on the spool. */
-export function level({ remaining, full }) {
-	return remaining == null || !full ? null : Math.min(1, Math.max(0, remaining / full));
+/** 0 to 1 over the spools with a known weight, or null when there are none. */
+export function level(spools) {
+	const known = spools.filter((s) => s.remaining != null && s.full);
+	if (!known.length) return null;
+	const sum = (key) => known.reduce((n, s) => n + s[key], 0);
+	return Math.min(1, Math.max(0, sum('remaining') / sum('full')));
 }
 
-export const weight = ({ remaining }) =>
-	remaining == null ? 'no weight' : remaining < 0.5 ? 'empty' : `${grams.format(remaining)} g`;
+const left = (spools) => spools.reduce((n, s) => n + (s.remaining ?? 0), 0);
+
+export const weight = (spools) => {
+	const known = spools.filter((s) => s.remaining != null);
+	if (!known.length) return 'no weight set';
+	const sum = left(known);
+	if (known.length < spools.length) return `${grams.format(sum)} g known`;
+	return sum < 0.5 ? 'empty' : `${grams.format(sum)} g`;
+};
 
 export const total = (spools) => {
-	const sum = spools.reduce((n, s) => n + (s.remaining ?? 0), 0);
+	const sum = left(spools);
 	return sum < 1000 ? `${grams.format(sum)} g` : `${(sum / 1000).toFixed(1)} kg`;
 };
 
-const title = (s) => s.name || s.material || `Spool ${s.id}`;
+export const count = (n) => `${n} ${n === 1 ? 'spool' : 'spools'}`;
 
-/** Spools left after the filters, in wall order, split into shelves. */
-export function arrange(spools, { by = 'color', color = '', search = '', archived = false } = {}) {
+/**
+ * The spools left after the filters, as groups on the wall. One drawing stands
+ * for every spool of a filament in its group; archived spools get their own.
+ */
+export function arrange(spools, { by = 'location', color = '', search = '', archived = false } = {}) {
 	const words = search.toLowerCase().split(/\s+/).filter(Boolean);
-	const kept = spools
-		.filter((s) => archived || !s.archived)
-		.map((s) => {
-			const { shelf, finds } = colorsOf(s);
+	const groups = new Map();
+	for (const s of spools) {
+		if (s.archived && !archived) continue;
+		const { color: own, finds } = colorsOf(s);
+		if (color && !finds.includes(color)) continue;
+		const hay = [s.name, s.vendor, s.material, s.location, ...finds, `#${s.id}`].join(' ').toLowerCase();
+		if (!words.every((w) => hay.includes(w))) continue;
+		const value = by === 'color' ? own : s[by];
+		if (!groups.has(value)) groups.set(value, new Map());
+		const group = groups.get(value);
+		const key = `${s.filament ?? `spool ${s.id}`} ${s.archived}`;
+		if (!group.has(key)) {
 			const first = parse(s.colors.find(parse));
-			const { l, h } = first ? oklch(first.hex) : { l: 0, h: 0 };
-			return { ...s, color: shelf, finds, l, h };
-		})
-		.filter((s) => !color || s.finds.includes(color))
-		.filter((s) => {
-			const hay = [s.name, s.vendor, s.material, s.location, ...s.finds, `#${s.id}`].join(' ').toLowerCase();
-			return words.every((w) => hay.includes(w));
-		});
-	const byColor = (a, b) =>
-		ORDER.get(a.color) - ORDER.get(b.color) || b.l - a.l || a.h - b.h || (b.remaining ?? 0) - (a.remaining ?? 0) || a.id - b.id;
-	const key = { material: (s) => s.material, location: (s) => s.location }[by];
-	kept.sort((a, b) => (key ? !key(a) - !key(b) || text.compare(key(a), key(b)) : 0) || byColor(a, b));
-	const shelves = [];
-	for (const s of kept) {
-		const name = key ? key(s) || `No ${by}` : s.color;
-		if (shelves.at(-1)?.name !== name) shelves.push({ name, spools: [] });
-		shelves.at(-1).spools.push(s);
+			group.set(key, { ...s, ...(first ? oklch(first.hex) : { l: 0, h: 0 }), key: `${value} ${key}`, color: own, spools: [] });
+		}
+		group.get(key).spools.push(s);
 	}
-	return shelves;
+	const byName = ([a], [b]) => (by === 'color' ? ORDER.get(a) - ORDER.get(b) : !a - !b || text.compare(a, b));
+	const byColor = (a, b) =>
+		a.archived - b.archived || ORDER.get(a.color) - ORDER.get(b.color) || b.l - a.l || a.h - b.h || a.id - b.id;
+	return [...groups].sort(byName).map(([value, group]) => {
+		const filaments = [...group.values()].sort(byColor);
+		// The one you'd want to finish first is on top.
+		for (const f of filaments) f.spools.sort((a, b) => (a.remaining ?? Infinity) - (b.remaining ?? Infinity) || a.id - b.id);
+		return { name: value || `No ${by}`, filaments };
+	});
 }
+
+/** Where the rest of a filament's spools are, as "2 in Shelf A, 1 with no location". */
+export function elsewhere(filament, spools) {
+	const here = new Set(filament.spools.map((s) => s.id));
+	const places = new Map();
+	for (const s of spools) {
+		if (filament.filament == null || s.filament !== filament.filament || s.archived || here.has(s.id)) continue;
+		places.set(s.location, (places.get(s.location) ?? 0) + 1);
+	}
+	return [...places]
+		.sort(([a], [b]) => !a - !b || text.compare(a, b))
+		.map(([place, n]) => `${n} ${place ? `in ${place}` : 'with no location'}`)
+		.join(', ');
+}
+
+const title = (f) => f.name || f.material || 'Unnamed filament';
 
 // --- Drawing -----------------------------------------------------------------
 
@@ -142,12 +173,14 @@ const SPOKES = [0, 60, 120, 180, 240, 300]
 	.join('');
 
 /**
- * One spool as SVG. The filament reaches as far out as it would on a real
- * spool: half the weight fills more than half the radius.
+ * One filament as a spool, as full as its spools are together. It reaches as
+ * far out as it would on a real spool: half the weight fills more than half
+ * the radius.
  */
 export function spoolSvg(spool) {
 	const colors = spool.colors.map(parse).filter(Boolean);
-	const full = level(spool) ?? 1;
+	const known = level(spool.spools);
+	const full = known ?? 1;
 	const k = Math.sqrt(HUB ** 2 + full * (0.88 ** 2 - HUB ** 2));
 	let face = '';
 	let side = '';
@@ -185,7 +218,7 @@ export function spoolSvg(spool) {
 			face = ellipse(FRONT, k, `fill="${colors[0].hex}"${opacity(colors[0])}`);
 		} else {
 			side = `<path d="${body}" class="unset"/>`;
-			face = ellipse(FRONT, k, 'class="unset"') + `<text x="${FRONT}" y="88" class="ask">?</text>`;
+			face = ellipse(FRONT, k, 'class="unset"');
 		}
 		side += `<path d="${body}" class="shade"/>`;
 		for (let w = HUB + 0.09; w < k - 0.02; w += 0.09) face += ellipse(FRONT, w, 'class="wind"');
@@ -197,27 +230,35 @@ export function spoolSvg(spool) {
 		side +
 		face +
 		`<path d="${SPOKES}" class="spokes"/>` +
-		ellipse(FRONT, 0.96, 'class="rim"') +
+		ellipse(FRONT, 0.96, `class="rim${known == null ? ' unknown' : ''}"`) +
 		ellipse(FRONT, HUB, 'class="hub"') +
 		ellipse(FRONT, HUB * 0.55, 'class="hole"') +
+		(colors.length ? '' : `<text x="${FRONT}" y="71" class="ask big-ask">?</text>`) +
 		'</svg>'
 	);
 }
 
-export function wallHtml(shelves) {
-	return shelves
-		.map(({ name, spools }) =>
-			spools
-				.map((s, i) => {
-					const tag = i ? '' : `<span class="tag">${esc(name)} <small>${spools.length}</small></span>`;
-					const about = [title(s), s.vendor, s.material, s.color, weight(s), s.archived && 'archived'].filter(Boolean).join(', ');
-					return (
-						`<li>${tag}<button type="button" class="spool${s.archived ? ' archived' : ''}" data-id="${s.id}" aria-label="${esc(about)}">` +
-						`${spoolSvg(s)}<b>${esc(title(s))}</b><span>${esc([weight(s), s.name && s.material].filter(Boolean).join(' · '))}</span></button></li>`
-					);
-				})
-				.join(''),
-		)
+export function wallHtml(groups) {
+	return groups
+		.map(({ name, filaments }) => {
+			const all = filaments.reduce((n, f) => n + f.spools.length, 0);
+			return (
+				`<li><h2>${esc(name)} <small>${all}</small></h2><div class="shelf">` +
+				filaments
+					.map((f) => {
+						const n = f.spools.length;
+						const about = esc(
+							[title(f), f.vendor, f.name && f.material, f.color, count(n), weight(f.spools), f.archived && 'archived'].filter(Boolean).join(', '),
+						);
+						return (
+							`<button type="button" class="spool${f.archived ? ' archived' : ''}" data-key="${esc(f.key)}" title="${about}" aria-label="${about}">` +
+							`${spoolSvg(f)}<span>${esc(f.material)}</span>${n > 1 ? `<b>${n}</b>` : ''}</button>`
+						);
+					})
+					.join('') +
+				'</div></li>'
+			);
+		})
 		.join('');
 }
 
@@ -242,20 +283,27 @@ export function dotsHtml(spools, picked) {
 		.join('');
 }
 
-export function detailHtml(s, link) {
-	const left = level(s);
+export function detailHtml(f, link, more = '') {
+	const of = (spools) =>
+		weight(spools) + (level(spools) && spools.every((s) => s.remaining != null) ? ` of ${grams.format(spools.reduce((n, s) => n + (s.full ?? 0), 0))} g` : '');
 	const rows = [
-		['Maker', s.vendor],
-		['Material', s.material],
-		['Left', weight(s) + (left != null && s.remaining >= 0.5 ? ` of ${grams.format(s.full)} g` : '')],
-		['Color', s.colors.filter(parse).map((c) => `#${c.toUpperCase()}`).join(', ') || 'not set'],
-		['Location', s.location],
-		['Last used', s.last_used && new Date(s.last_used).toLocaleDateString(undefined, { dateStyle: 'medium' })],
-		['Archived', s.archived && 'yes'],
+		['Maker', f.vendor],
+		['Material', f.material],
+		['Color', f.colors.filter(parse).map((c) => `#${c.toUpperCase()}`).join(', ') || 'not set'],
+		['Left', f.spools.length > 1 && of(f.spools)],
 	];
+	const spools = f.spools.map((s) => {
+		const used = s.last_used && `used ${new Date(s.last_used).toLocaleDateString(undefined, { dateStyle: 'medium' })}`;
+		const notes = [s.location, used, s.archived && 'archived'].filter(Boolean).join(' · ');
+		return (
+			`<li><a href="${esc(link)}/spool/show/${s.id}"><span>Spool ${s.id}</span><b>${esc(of([s]))}</b>` +
+			`${notes && `<small>${esc(notes)}</small>`}</a></li>`
+		);
+	});
 	return (
-		`<div class="big">${spoolSvg(s)}</div><h2>${esc(title(s))}</h2><dl>` +
+		`<div class="big">${spoolSvg(f)}</div><h2>${esc(title(f))}</h2><dl>` +
 		rows.filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('') +
-		`</dl><a href="${esc(link)}/spool/show/${s.id}">Open spool ${s.id} in Spoolman</a>`
+		`</dl><ul class="spools">${spools.join('')}</ul>` +
+		(more && `<p>Also ${esc(more)}</p>`)
 	);
 }

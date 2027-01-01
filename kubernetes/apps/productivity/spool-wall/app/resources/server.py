@@ -1,4 +1,4 @@
-"""Spool Wall: a read-only wall of your Spoolman spools, arranged by color.
+"""Spool Wall: a read-only wall of your Spoolman spools, small enough to take in at a glance.
 
 Serves the page files beside it and one JSON endpoint that reads the spool list
 from Spoolman. It never writes to Spoolman. Standard library only.
@@ -55,6 +55,7 @@ def trim(spool: dict) -> dict:
     hexes = filament.get("multi_color_hexes") or filament.get("color_hex") or ""
     return {
         "id": spool["id"],
+        "filament": filament.get("id"),
         "name": filament.get("name") or "",
         "vendor": (filament.get("vendor") or {}).get("name") or "",
         "material": filament.get("material") or "",
