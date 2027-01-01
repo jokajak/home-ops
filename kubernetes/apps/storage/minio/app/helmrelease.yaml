@@ -68,6 +68,36 @@ spec:
           s3:
             port: 9000
 
+    # Gateway API routes beside the Ingress, same hosts and backends. DNS
+    # stays on nginx until the swap, when the Gateway takes nginx's address.
+    # request 0s turns off Envoy's 15s default, which would cut long requests.
+    route:
+      minio:
+        hostnames:
+          - minio.${SECRET_DOMAIN:=internal}
+        parentRefs:
+          - name: internal
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - name: main
+                port: 9001
+            timeouts:
+              request: 0s
+      s3:
+        hostnames:
+          - s3.${SECRET_DOMAIN:=internal}
+        parentRefs:
+          - name: internal
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - name: main
+                port: 9000
+            timeouts:
+              request: 0s
     ingress:
       main:
         className: internal

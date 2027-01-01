@@ -119,6 +119,9 @@ spec:
           - backendRefs:
               - name: app
                 port: *port
+            # Envoy's default 15s route timeout would cut long requests.
+            timeouts:
+              request: 0s
       gw-external:
         hostnames: ["echo-gw-ext.${SECRET_DOMAIN:=internal}"]
         parentRefs:
@@ -129,3 +132,6 @@ spec:
           - backendRefs:
               - name: app
                 port: *port
+            # Envoy's default 15s route timeout would cut long requests.
+            timeouts:
+              request: 0s

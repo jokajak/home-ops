@@ -5,6 +5,7 @@ kind: Kustomization
 namespace: observability
 resources:
   - ./helmrelease.yaml
+  - ./httproute.yaml
   - ./helmrepository.yaml
   - ./secret.sops.yaml
   - ./externalSecret.yaml
