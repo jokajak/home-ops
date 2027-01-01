@@ -106,3 +106,26 @@ spec:
                   port: http
         tls:
           - hosts: [*host]
+    # Canary hosts on the two Gateways. The real echo-server host stays on
+    # nginx above until the external batch.
+    route:
+      gw-internal:
+        hostnames: ["echo-gw-int.${SECRET_DOMAIN:=internal}"]
+        parentRefs:
+          - name: internal
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - name: app
+                port: *port
+      gw-external:
+        hostnames: ["echo-gw-ext.${SECRET_DOMAIN:=internal}"]
+        parentRefs:
+          - name: external
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - name: app
+                port: *port

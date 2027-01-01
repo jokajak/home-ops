@@ -5,6 +5,10 @@ metadata:
   name: cluster-apps-echo-server
   namespace: flux-system
 spec:
+  # app-template picks the HTTPRoute apiVersion from the CRDs present at
+  # install time, so they must exist first.
+  dependsOn:
+    - name: cluster-apps-gateway-api-crds
   path: ./kubernetes/apps/networking/echo-server/app
   prune: true
   sourceRef:

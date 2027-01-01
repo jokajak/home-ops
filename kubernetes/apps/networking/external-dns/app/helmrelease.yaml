@@ -43,7 +43,7 @@ spec:
     # You don't need to set this flag, but if you leave it unset, you will receive warning
     # logs when ExternalDNS attempts to create TXT records.
     registry: "noop"
-    sources: ["crd", "ingress"]
+    sources: ["crd", "ingress", "gateway-httproute"]
     domainFilters: ["${SECRET_DOMAIN:=internal}"]
     serviceMonitor:
       enabled: true
