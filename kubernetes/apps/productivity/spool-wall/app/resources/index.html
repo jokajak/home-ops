@@ -14,10 +14,10 @@
 			<h1>Spool Wall</h1>
 			<p id="count" role="status"></p>
 			<input id="search" type="search" placeholder="Name, maker, material" aria-label="Search spools" />
-			<div id="by" class="switch" role="group" aria-label="Arrange by">
+			<div id="by" class="switch" role="group" aria-label="Group by">
+				<button type="button" value="location">Location</button>
 				<button type="button" value="color">Color</button>
 				<button type="button" value="material">Material</button>
-				<button type="button" value="location">Location</button>
 			</div>
 			<label class="check"><input id="archived" type="checkbox" /> Archived</label>
 		</header>
@@ -26,8 +26,9 @@
 		<main>
 			<ul id="wall"></ul>
 			<p id="none" hidden></p>
+			<p id="key" hidden>Each spool is drawn as full as Spoolman says. A dashed rim has no weight set. A number counts the spools, if there is more than one.</p>
 		</main>
-		<dialog id="sheet" aria-label="Spool">
+		<dialog id="sheet" aria-label="Filament">
 			<div id="detail"></div>
 			<form method="dialog"><button>Close</button></form>
 		</dialog>

@@ -10,7 +10,7 @@
 	--hub: #7d8288;
 	--accent: #1b1c1e;
 	--on-accent: #ffffff;
-	--row: 200px;
+	--row: 74px;
 }
 @media (prefers-color-scheme: dark) {
 	:root {
@@ -140,74 +140,80 @@ h1 {
 	color: #fff;
 }
 
-/* The wall. Rows have one fixed height, so the boards can be one repeating background. */
+/* The wall. Groups sit side by side where they fit. Rows have one fixed height,
+   so the boards can be one repeating background. */
 #wall {
 	list-style: none;
 	margin: 0;
 	padding: 0 12px;
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-	grid-auto-rows: var(--row);
-	background-image: linear-gradient(
-		transparent 0,
-		transparent 140px,
-		var(--board) 140px,
-		var(--board) 148px,
-		var(--edge) 148px,
-		var(--edge) 152px,
-		transparent 152px
-	);
-	background-size: 100% var(--row);
-	background-repeat: repeat-y;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 20px;
 }
 #wall li {
-	position: relative;
-	min-width: 0;
+	max-width: 100%;
 }
-.tag {
-	position: absolute;
-	top: 6px;
-	left: 6px;
-	white-space: nowrap;
+#wall h2 {
+	margin: 0;
+	padding: 4px 6px 0;
 	font-size: 14px;
-	font-weight: 700;
+	overflow-wrap: anywhere;
 }
-.tag small {
+#wall small {
 	font-size: 14px;
 	font-weight: 400;
 	color: var(--soft);
 }
+.shelf {
+	display: flex;
+	flex-wrap: wrap;
+	background-image: linear-gradient(
+		transparent 0,
+		transparent 46px,
+		var(--board) 46px,
+		var(--board) 50px,
+		var(--edge) 50px,
+		var(--edge) 52px,
+		transparent 52px
+	);
+	background-size: 100% var(--row);
+	background-repeat: repeat-y;
+}
 .spool {
-	position: absolute;
-	top: 0;
-	left: 0;
-	width: 100%;
-	height: 100%;
-	padding: 30px 4px 0;
+	position: relative;
+	width: 60px;
+	height: var(--row);
+	padding: 4px 0 0;
 	border: 0;
 	background: none;
 	text-align: center;
 }
 .spool svg {
 	display: block;
-	width: 112px;
-	height: 108px;
-	max-width: 100%;
-	margin: 3px auto 12px;
+	width: 44px;
+	height: 42px;
+	margin: 0 auto 8px;
 }
-.spool b,
 .spool span {
 	display: block;
 	overflow: hidden;
 	white-space: nowrap;
 	text-overflow: ellipsis;
-	font-size: 13px;
+	font-size: 11px;
+	line-height: 16px;
+	color: var(--soft);
 }
 .spool b {
-	font-weight: 600;
-}
-.spool span {
-	color: var(--soft);
+	position: absolute;
+	top: 1px;
+	right: 1px;
+	min-width: 18px;
+	padding: 0 4px;
+	border-radius: 9px;
+	background: var(--accent);
+	color: var(--on-accent);
+	font-size: 12px;
+	line-height: 18px;
 }
 .archived {
 	opacity: 0.5;
@@ -215,6 +221,13 @@ h1 {
 #none {
 	padding: 40px 20px;
 	text-align: center;
+	color: var(--soft);
+}
+
+#key {
+	margin: 0;
+	padding: 12px 18px 20px;
+	font-size: 13px;
 	color: var(--soft);
 }
 
@@ -265,6 +278,23 @@ h1 {
 	text-anchor: middle;
 }
 
+.unknown {
+	stroke-dasharray: 14 10;
+}
+.big-ask {
+	font-size: 48px;
+}
+/* On the wall it is small: thicker lines, no windings. */
+.spool .rim {
+	stroke-width: 6;
+}
+.spool .spokes {
+	stroke-width: 5;
+}
+.spool .wind {
+	display: none;
+}
+
 dialog {
 	width: 340px;
 	max-width: calc(100vw - 32px);
@@ -286,7 +316,7 @@ dialog::backdrop {
 dialog .hole {
 	fill: var(--panel);
 }
-h2 {
+dialog h2 {
 	margin: 12px 0;
 	font-size: 20px;
 	overflow-wrap: anywhere;
@@ -304,14 +334,33 @@ dd {
 	margin: 0;
 	overflow-wrap: anywhere;
 }
-dialog a {
-	display: block;
-	padding: 11px;
-	border-radius: 10px;
-	background: var(--accent);
-	color: var(--on-accent);
-	text-align: center;
+.spools {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.spools a {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 0 12px;
+	padding: 9px 0;
+	border-top: 1px solid var(--line);
+	color: inherit;
 	text-decoration: none;
+}
+.spools span {
+	text-decoration: underline;
+}
+.spools small {
+	flex-basis: 100%;
+	font-size: 14px;
+	color: var(--soft);
+}
+#detail p {
+	margin: 0;
+	padding: 9px 0;
+	border-top: 1px solid var(--line);
 }
 dialog form button {
 	width: 100%;
