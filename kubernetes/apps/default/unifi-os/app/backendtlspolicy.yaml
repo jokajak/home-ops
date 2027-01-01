@@ -1,0 +1,34 @@
+---
+# The Gateway speaks HTTPS to UniFi OS and checks its certificate. UniFi's
+# certificate is self-signed for unifi.local (also a DNS SAN), so it is its own
+# CA: the ConfigMap holds that certificate, public and not a secret. It
+# expires 2029-03-28. If UniFi gets a new one (a reinstall can do it), the
+# UniFi route answers 503 until ca.crt is replaced with the new certificate:
+#   openssl s_client -connect <unifi-address>:443 -servername unifi.local \
+#     </dev/null 2>/dev/null | openssl x509
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: unifi-os
+spec:
+  targetRefs:
+    - group: ""
+      kind: Service
+      name: unifi-os
+  validation:
+    hostname: unifi.local
+    caCertificateRefs:
+      - group: ""
+        kind: ConfigMap
+        name: unifi-os-ca
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: unifi-os-ca
+data:
+  # PLACEHOLDER: replace with the PEM from the command above before merging.
+  ca.crt: |
+    -----BEGIN CERTIFICATE-----
+    REPLACE-WITH-UNIFI-OS-CERTIFICATE
+    -----END CERTIFICATE-----
