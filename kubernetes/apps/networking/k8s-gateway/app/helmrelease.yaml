@@ -45,13 +45,14 @@ spec:
           - name: ready
           - name: k8s_gateway
             parameters: ${SECRET_DOMAIN:=internal}
-            # Order matters: the first resource type with a match answers, so
-            # an HTTPRoute wins over an Ingress for the same host. That is what
-            # lets an app move to the Gateway by adding a route.
+            # Order matters: the first resource type with a match answers.
+            # Ingress comes first while every host has a route beside its
+            # Ingress, so names keep nginx's address. Each swap gives the
+            # Gateway nginx's address, so the answer doesn't change then.
             configBlock: |-
               apex k8s-gateway.networking
               ttl 1
-              resources HTTPRoute Ingress Service
+              resources Ingress HTTPRoute Service
           - name: prometheus
             parameters: 0.0.0.0:9153
           - name: forward

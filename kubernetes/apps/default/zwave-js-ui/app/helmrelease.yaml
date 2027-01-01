@@ -83,6 +83,23 @@ spec:
           websocket:
             enabled: true
             port: 3000
+    # Gateway API routes beside the Ingress, same hosts and backends. DNS
+    # stays on nginx until the swap, when the Gateway takes nginx's address.
+    # request 0s turns off Envoy's 15s default, which would cut long requests.
+    route:
+      main:
+        hostnames:
+          - zwave.${SECRET_DOMAIN:=internal}
+        parentRefs:
+          - name: internal
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - name: main
+                port: 8091
+            timeouts:
+              request: 0s
     ingress:
       main:
         className: internal

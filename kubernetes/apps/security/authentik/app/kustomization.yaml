@@ -4,6 +4,7 @@ namespace: security
 resources:
 - ./externalsecret.yaml
 - ./helmrelease.yaml
+- ./httproute.yaml
 - ./helmrepository.yaml
 labels:
 - includeSelectors: true

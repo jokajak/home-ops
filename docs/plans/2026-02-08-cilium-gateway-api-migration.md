@@ -14,6 +14,12 @@
 > for the nginx removal, and the six app batches become four larger ones. It also records a
 > problem Phase 1 exposed in k8s-gateway, fixed in Phase 2 (see Current state).
 
+> **Revised 2027-01-01 (later), nginx's addresses stay.** Phase 2 merged on 2027-01-01. The owner
+> then set a new constraint: the ingress addresses must not change. So the per-app flips in
+> Phase 3 are replaced by one swap per class, in which the Gateway takes over the address nginx
+> has today. Routes for every host go in first, beside the Ingresses, while DNS stays on nginx.
+> This supersedes the "Goal" mechanics and the batches below where they differ.
+
 ## Why now
 
 ingress-nginx is retired upstream. Its bundled nginx (1.27.1) is affected by NGINX2Root
@@ -22,44 +28,34 @@ ingress-nginx is retired upstream. Its bundled nginx (1.27.1) is affected by NGI
 HelmReleases. That closes the lead CVE's HTTP/2 path. It is a separate, small change and does not
 wait on this plan.
 
-## Goal: downtime measured in seconds, not minutes
+## Goal: the same addresses, and downtime measured in seconds
 
-The constraint that shapes everything below is that **Home Assistant and its satellites (esphome,
-zwave-js-ui, matter-hub) should be unreachable for no more than a few coordinated minutes, and
-ideally only seconds.** The design gets there with one property:
+Two constraints shape everything below: **the two ingress addresses never change**, and Home
+Assistant and its satellites are unreachable for seconds at most.
 
-> **A hostname is never served by nothing.** For each host, the Gateway starts serving it *before*
-> DNS points at the Gateway, and nginx keeps serving it *until after* DNS has moved. The cutover
-> is a DNS answer changing between two working backends, not a teardown and rebuild.
+Both come from one move. Each Gateway ends up with the address its nginx controller has today, so
+DNS, the router's port forward and every client's cache stay right throughout. No DNS record
+changes during the migration.
 
-That works because of how this cluster's DNS already behaves, which was verified against source
-for this revision:
+- **Pin first.** nginx's two Services got their addresses dynamically from the LB-IPAM pool, so a
+  recreated Service could have come back with a new one. Both are pinned to today's values with
+  `lbipam.cilium.io/ips: ${INTERNAL_PROXY_CIDR_V4}` / `${EXTERNAL_PROXY_CIDR_V4}` (home-ops PR
+  1715). Those variables were checked against the live Services on 2027-01-01.
+- **Routes beside Ingresses.** Every host gets an HTTPRoute on the matching Gateway, with the
+  Ingress kept. DNS keeps answering with nginx: k8s-gateway lists `Ingress` before `HTTPRoute`,
+  and external-dns drops its `gateway-httproute` source. Each route can be tested straight
+  against the Gateway's temporary address with `curl --resolve`.
+- **One swap per class.** One merge removes that class's nginx and its Ingresses, and gives the
+  Gateway `spec.addresses` with nginx's variable. Cilium copies that into the Gateway Service's
+  `io.cilium/lb-ipam-ips` annotation. LB-IPAM re-runs its allocation on every Service delete, so
+  the Gateway Service picks the address up within seconds of nginx's Service going, whichever of
+  the two Flux applies first. The gap is those seconds.
 
-- **k8s-gateway prefers an HTTPRoute over an Ingress.** It looks up resource types in the order
-  its `resources` line lists them (HTTPRoute, Ingress, Service here) and returns the *first* type
-  that matches.
-  So once an HTTPRoute for `home.${SECRET_DOMAIN}` exists, k8s-gateway answers with the Gateway's
-  address, even while the old Ingress still exists. Deleting the HTTPRoute flips the answer back.
-  **Creating a route is the flip, and removing it is the rollback.**
-- **external-dns (Pi-hole) does *not* prefer either.** Given two sources for one name, it picks
-  one by owner label, or else by the lowest target string, and with `registry: noop` there are
-  no owner labels. So in the same change as the route, the Ingress is hidden from external-dns
-  with `external-dns.alpha.kubernetes.io/ingress-hostname-source: annotation-only` (its
-  hostnames stop being published, and nginx still serves it). That makes the Pi-hole answer as
-  deterministic as k8s-gateway's. The annotation key was read from external-dns's constants but not
-  from its annotations package, so confirm the exact spelling against the deployed 1.24 chart's
-  app version during Batch 1.
-
-So each app migrates in **two merges**:
-
-1. **Flip.** Add the `route`, and add the `annotation-only` annotation to the still-present
-   `ingress`. DNS moves to the Gateway, nginx still serves anyone whose resolver cached the old
-   answer, and nothing is down.
-2. **Retire.** Delete the `ingress` block. The only clients affected are those still holding a
-   long-lived connection to nginx, such as a Home Assistant frontend websocket. They drop and
-   reconnect within seconds, now through the Gateway.
-
-Retire merges can ride along with the next batch's flip merge. They are independent.
+Verified in Cilium 1.20.6 source (`operator/pkg/model/ingestion/gateway.go`,
+`operator/pkg/lbipam`): an invalid address leaves the Gateway Accepted False; a value LB-IPAM
+can't parse (a `/32`, say) is logged and ignored, so it pins nothing; and removing
+`spec.addresses` later leaves the annotation behind, because the Service is patched with merged
+annotations.
 
 ## Current state (2027-01-01)
 
@@ -286,177 +282,85 @@ curl -s -H 'x-set-response-delay-ms: 30000' https://echo-gw-int.<domain>/ -o /de
 **Rollback** is reverting the merge. The k8s-gateway part should stay, since the old chart cannot
 run against the installed CRDs.
 
-## Phase 3: migrate apps in batches
+## Phase 3: routes beside the Ingresses (one merge)
 
-Each batch is the two-merge pattern from the top of this doc.
+Every Ingress gets an HTTPRoute with the same hosts, paths and backends, on the Gateway matching
+its class, `sectionName: https`. app-template apps use the chart's `route:` block; the rest get an
+`httproute.yaml` next to their Ingress (minecraft-rcon-web, the flux webhook, mindroom, hearthai,
+forgejo, grafana, authentik). Every rule sets `timeouts.request: 0s`: with no timeout set, Cilium
+leaves Envoy's 15 second route default in place, which would cut streamed answers, uploads and
+long polls that nginx allowed.
 
-**Flip merge**, per app:
+Left out on purpose:
 
-```yaml
-# app-template 3.7.3: keep the ingress for now, hide it from external-dns
-ingress:
-  app:
-    className: internal
-    annotations:
-      external-dns.alpha.kubernetes.io/ingress-hostname-source: annotation-only
-    # …unchanged hosts/tls…
-route:
-  app:
-    parentRefs:
-      - name: internal
-        namespace: networking
-        sectionName: https
-    hostnames: ["home.${SECRET_DOMAIN:=internal}"]
-    rules:
-      - backendRefs:
-          - name: app    # the Service identifier in app-template 3.7.3
-            port: 8123
-        # timeouts: { request: "0s" }   # only if Phase 2 showed cuts
+- **unifi and unifi-os.** Their backends are HTTPS with a self-signed certificate. A route needs a
+  BackendTLSPolicy or a plain-HTTP port; decide before the internal swap.
+
+In the same merge, DNS is held on nginx: k8s-gateway `resources Ingress HTTPRoute Service`, and
+external-dns `sources: ["crd", "ingress"]`.
+
+**Verify (owner).** Nothing changes for users. Each app can be checked through the Gateway:
+
+```sh
+D=<your domain>
+GW=$(kubectl -n networking get gateway internal -o jsonpath='{.status.addresses[0].value}')
+curl -s --resolve home.$D:443:$GW https://home.$D/ -o /dev/null -w '%{http_code}\n'
+kubectl get httproute -A   # every route should show its parent Accepted
 ```
 
-**Verify after each flip:** `dig` from a LAN client returns the Gateway IP from both resolvers, the
-app works in a fresh browser session, and `kubectl -n networking logs deploy/nginx-internal` shows
-that host's traffic tailing off.
+### Differences to settle before the swaps
 
-**Rollback:** revert the flip merge. The HTTPRoute disappears, k8s-gateway falls back to the
-Ingress, and external-dns republishes it.
+- **Homepage** finds services by the `gethomepage.dev/*` annotations on Ingresses. Routes don't
+  carry them, so at the internal swap Homepage needs its Gateway API discovery turned on and the
+  annotations moved, or the tiles disappear.
+- **Idle streams.** Cilium's stream idle timeout is 300 seconds; nginx allowed 3600 for authentik,
+  hearthai and mindroom. A websocket that sends nothing for five minutes is closed. Most clients
+  ping well inside that.
+- **mindroom CORS.** The route sets `Access-Control-Allow-Origin` on responses; preflight
+  `OPTIONS` handling that nginx did is not reproduced. Check the Matrix client after the swap.
+- **Jellyfin (external)** has a `whitelist-source-range` allowlist. The external Gateway has no
+  equivalent without a CiliumNetworkPolicy; decide at the external swap.
+- **Home Assistant trusted proxies.** HA answers 400 when `X-Forwarded-For` comes from an address
+  outside `HASS_HTTP_TRUSTED_PROXY_*` (`${SERVICE_CIDR}`, `${NODE_CIDR}` today). Cilium's Envoy
+  may reach the pod from a different source than nginx did; the `curl --resolve` test above shows
+  it. If it returns 400, add the cluster's pod CIDR to the trusted proxies before the swap.
+- **Body size.** Envoy imposes no body limit on streamed requests, so forgejo's and minio's
+  `proxy-body-size: 0` needs nothing.
 
-**Retire merge:** delete the `ingress:` block, the raw `ingress.yaml`, or `ingress.enabled: true`.
-Do it only after the flip has been verified. **Running it first, or squashing both into one
-merge, turns a zero-downtime flip into an outage of up to the DNS cache lifetime.** That is why
-they are separate merges with a check in between, not separate commits in one merge.
+## Phase 3b: internal swap (one merge)
 
-### The shorter path (2027-01-01)
+Prerequisites: PR 1715 merged, and the pinned Service kept its address
+(`kubectl -n networking get svc nginx-internal-controller`).
 
-Four flip merges instead of six, each followed by its retire merge, which can ride along with the
-next flip. The careful hosts keep their own merges: the backup path, Home Assistant, unifi and the
-external hosts.
+One merge:
 
-- **Batch A: every ordinary internal host in one flip.** Everything marked A in the inventory,
-  which folds in the November batches 1, 2 (without minio) and 4. Long-lived routes (n8n,
-  hearthai, mindroom, sure) get `timeouts: {request: "0s"}` if the Phase 2 check showed cuts.
-  hearthai, mindroom and minecraft-rcon need raw `httproute.yaml` files, forgejo and grafana use
-  their charts' route support if the pinned versions render it, and spoolman and spool-wall move
-  together. **Also add the Home Assistant canary routes here** (Batch C step 1), so the HA check
-  happens with no extra merge.
-- **Batch B: minio alone**, with the durability checks below before its retire merge.
-- **Batch C: Home Assistant and satellites**, as below, minus the separate rehearsal merge.
-- **Batch D: unifi-os**, an owner decision, as below.
-- **Batch E: external hosts and the WAN cutover**, as below. If the router forward must target a
-  fixed address, pin the `external` Gateway here with `spec.addresses` and a new
-  `GATEWAY_EXTERNAL_IP` in `cluster-secrets`. LB-IPAM only moves an address when the Service is
-  recreated, so it is also fine to forward to whatever it assigned and accept that risk, as today
-  with nginx-external.
+1. Delete `kubernetes/apps/networking/nginx/internal` and its Kustomization, and the `ingress:`
+   blocks (or Ingress files) of every internal app.
+2. Add to the `internal` Gateway:
+   ```yaml
+   addresses:
+     - type: IPAddress
+       value: ${INTERNAL_PROXY_CIDR_V4}
+   ```
+3. Restore `resources HTTPRoute Ingress Service` in k8s-gateway and `gateway-httproute` in
+   external-dns (both only matter for hosts added later; the address is already right).
 
-The sections below keep the details for each group. Their numbers are the November batches.
+**Verify.** `kubectl -n networking get gateway internal` shows the old nginx address,
+Programmed True; a few app hosts load by name.
 
-### (A) Batch 1: low-stakes internal
+**Rollback.** Revert the merge, then
+`kubectl -n networking delete svc cilium-gateway-internal`. The revert doesn't remove the
+annotation from the Gateway's Service, so it would keep holding the address; deleting the Service
+lets Cilium recreate it without, and nginx's pinned Service takes the address back.
 
-homebox, mygarage, wallos, vikunja, outline, mealie, calibre, metube, qbittorrent, minecraft-rcon.
-Use this batch to tune the pattern. Nothing here is time-sensitive.
+## Phase 3c: external swap (one merge)
 
-### (A and B) Batch 2: large bodies and the backup path
-
-immich, paperless, forgejo, minio (`minio`, `s3`).
-
-`s3.${SECRET_DOMAIN}` carries **CNPG WAL archiving and every volsync job**. The flip is still
-zero-downtime, and both clients retry, but verify durability explicitly rather than by absence of
-complaints:
-
-- Every CNPG `Cluster` reports `ContinuousArchiving: True` after the flip, and a manual
-  `Backup` completes.
-- The next scheduled volsync `ReplicationSource` run succeeds, or trigger one manually.
-- Do the minio retire merge only after both checks pass.
-
-For forgejo: chart 17.x may template its own HTTPRoute. If it does, use it. If not, set
-`ingress.enabled: false` in the retire merge and add a raw `httproute.yaml` in the flip merge.
-
-### (C) Batch 3: Home Assistant and satellites
-
-home-assistant, esphome, zwave-js-ui, home-assistant-matter-hub.
-
-1. **Rehearse (own merge, no user impact).** Add routes for all four under canary hostnames
-   (`home-gw.${SECRET_DOMAIN}` etc.). In a browser on the canary host, confirm:
-   - HA loads, logs in, and its log has **no** "untrusted proxy" or "reverse proxy" errors (the
-     pre-flight item 3 check, done for real);
-   - the HA dashboard stays live for more than 10 minutes, so the websocket survives;
-   - the esphome and zwave-js-ui UIs connect, as does the matter-hub UI.
-
-   Fix anything found here, for example widening `trusted_proxies` to the pod CIDR in HA's config
-   (an owner step). Then drop the canary hostnames.
-   matter-hub's ingress also carries `external-dns.alpha.kubernetes.io/hostname:
-   internal.${SECRET_DOMAIN}`, which publishes `internal.${SECRET_DOMAIN}` from that Ingress.
-   Under `annotation-only` it would keep doing so, so remove it in the flip merge.
-2. **Flip (one merge, all four together).** Swap the hostnames to the real ones and add the
-   `annotation-only` annotation. Nobody is cut off: existing sessions stay on nginx, and new ones
-   go to the Gateway.
-3. **Retire (one merge, at a time you choose).** Delete the four ingresses. Open HA frontends and
-   companion apps drop their websocket and reconnect through the Gateway, which is **the only
-   user-visible moment: seconds, at a time the owner picks**. HA automations, Z-Wave and Matter
-   traffic never cross the ingress and are not affected at all.
-
-Mosquitto, matter-server and the Z-Wave/Matter device paths are not HTTP ingress, so this
-migration does not touch them.
-
-### (A) Batch 4: AI and observability
-
-grafana, n8n, hearthai (open-webui and `llm`), mindroom (four ingresses).
-
-- grafana: chart 10.x has a `route:` value. Use it if the pinned version renders it, and fall back
-  to a raw HTTPRoute if not.
-- hearthai: the chart is the owner's own git chart. Either add route support there, which is a
-  hearthai change, or set its ingress values off in the retire merge and add raw HTTPRoutes here
-  that point at the chart's Services. Take the Service names from `task k8s:flate`'s render.
-- mindroom: there are four raw Ingresses. `mindroom-matrix` becomes one HTTPRoute with three
-  `PathPrefix` matches. The apex `/.well-known/matrix/client` route carries the CORS
-  `ResponseHeaderModifier`. The apex host is in the wildcard cert's `dnsNames`, so the HTTPS
-  listener needs no extra hostname.
-- Apply `timeouts.request: "0s"` here if Phase 2 found cuts.
-
-### (D) Batch 5: unifi-os (HTTPS backend), owner decision
-
-Options, in order of preference:
-
-1. **Give unifi a cert the Gateway can verify.** Use a cert-manager `Issuer` of type CA, local to
-   `default`, issuing a cert for `unifi.default.svc`. Install it as unifi's keystore cert (an
-   owner step in the unifi UI or keystore, done once), then add a `BackendTLSPolicy` with that CA
-   in `caCertificateRefs` and `hostname: unifi.default.svc`.
-2. **Pin unifi's existing self-signed cert as the CA** in a ConfigMap for `BackendTLSPolicy`. This
-   is less work, but it breaks silently whenever unifi regenerates its cert.
-3. **Skip the Gateway.** Browse unifi on its own LoadBalancer address
-   (`${LB_UNIFI_CIDR_V4}`, already exposed by unifi-os) and accept its self-signed cert. This is
-   the simplest option and fits the "simpler" direction.
-
-### (E) Batch 6: external hosts and the WAN cutover
-
-gatus, authentik, flux-webhook, jellyfin, and echo-server's real host.
-
-The LAN side flips per host as above. WAN clients follow the router, not DNS, so:
-
-1. **Flip merge**: routes on `external` for all five hosts, plus the `annotation-only`
-   annotation. Also add the Gateway target annotation
-   `external-dns.alpha.kubernetes.io/target: external.${SECRET_DOMAIN}` on the `external` Gateway,
-   and the hostname annotation `external.${SECRET_DOMAIN}` to its Service via
-   `spec.infrastructure.annotations`. During the overlap k8s-gateway returns both stacks'
-   addresses for that name, and both serve every external host, so the overlap is harmless.
-2. **Owner, on the router**: repoint the WAN port-forward from nginx-external's address to
-   the `external` Gateway's address. In-flight WAN connections drop once. A GitHub webhook missed in that
-   moment just means Flux catches up on its interval.
-3. **Retire merge**: delete the external ingresses and remove the `external.${SECRET_DOMAIN}`
-   hostname annotation from nginx-external.
-
-**jellyfin's allowlist**, owner decision from pre-flight item 4:
-
-- If `JELLYFIN_ALLOWLIST` holds only private ranges, attach jellyfin to **`internal`** instead.
-  Only LAN and VPN clients could ever use it, so this is the same effect with less machinery.
-- If it includes public ranges, enforce the list in Jellyfin itself: Dashboard → Networking →
-  remote IP filter, with the Gateway's pod-CIDR source addresses as known proxies so that it
-  reads the real client IP from XFF. That is an owner step in Jellyfin's UI. A
-  `reserved:ingress` network policy would restrict *every* external host, not just jellyfin.
+The same as 3b with `external`, `nginx-external-controller` and `${EXTERNAL_PROXY_CIDR_V4}`.
+The router's port forward points at that address already, so it doesn't change.
 
 ## Phase 4: remove nginx
 
-Only when `kubectl get ingress -A` is empty:
+After both swaps, once `kubectl get ingress -A` is empty:
 
 1. Delete `kubernetes/apps/networking/nginx/{external,internal}` and their Kustomizations from
    `nginx/ks.yaml`. Move the certificates: **keep the Flux Kustomization name**
@@ -483,18 +387,16 @@ every host is a route.
 | If this happens out of order | Effect |
 | --- | --- |
 | Cilium `gatewayAPI.enabled` before the CRDs are Established | The operator turns Gateway support off and stays that way until restarted. |
-| k8s-gateway not restarted after the CRDs exist | HTTPRoutes are never resolved. Canary hosts don't resolve, and flips do nothing. |
-| The ori-edge k8s-gateway (v0.4.0) restarted after the CRDs exist | Every name in the zone gets SERVFAIL from k8s-gateway. Phase 2 replaces it. |
-| `resources` on the k8s-gateway line with Ingress before HTTPRoute | Ingress wins, so adding a route no longer moves DNS. |
-| Flip and retire in one merge | The host is down for clients with cached DNS until their cache expires. |
+| A swap before the nginx pin (PR 1715) is live | nginx's address could already have moved, and the Gateway would take a stale one. |
+| `${*_PROXY_CIDR_V4}` not equal to the live address, or written as a `/32` | The Service moves to the other address, or the pin does nothing. |
+| k8s-gateway with HTTPRoute first, or external-dns with `gateway-httproute`, before the swap | Names move to the Gateway's temporary address. |
+| Reverting a swap without deleting the Gateway's Service | The Gateway keeps nginx's address and nginx stays pending. |
 | Deleting the `cluster-apps-nginx-certificates` Kustomization instead of moving its path | The Certificate is pruned and recreated, with a needless re-issue risk. |
-| Removing minio's ingress before CNPG archiving is confirmed on the Gateway | WAL archiving stalls and backups silently stop. |
-| Retiring nginx-external before the router forward moves | WAN access is down until the forward moves. |
 
 ## Variables
 
-None after the 2027-01-01 revision. `GATEWAY_EXTERNAL_IP` comes back only if Batch E pins the
-`external` Gateway. No new secrets or Bitwarden items are needed.
+`INTERNAL_PROXY_CIDR_V4` and `EXTERNAL_PROXY_CIDR_V4`, already in `cluster-settings`, are plain
+addresses equal to the two nginx Services' addresses. No new variables, secrets or Bitwarden items.
 
 ## References
 

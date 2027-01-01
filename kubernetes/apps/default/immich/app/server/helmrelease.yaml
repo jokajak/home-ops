@@ -100,6 +100,23 @@ spec:
         ports:
           http:
             port: 2283
+    # Gateway API routes beside the Ingress, same hosts and backends. DNS
+    # stays on nginx until the swap, when the Gateway takes nginx's address.
+    # request 0s turns off Envoy's 15s default, which would cut long requests.
+    route:
+      main:
+        hostnames:
+          - photos.${SECRET_DOMAIN:=internal}
+        parentRefs:
+          - name: internal
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - name: main
+                port: 2283
+            timeouts:
+              request: 0s
     ingress:
       main:
         enabled: true

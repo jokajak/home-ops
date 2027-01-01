@@ -43,7 +43,10 @@ spec:
     # You don't need to set this flag, but if you leave it unset, you will receive warning
     # logs when ExternalDNS attempts to create TXT records.
     registry: "noop"
-    sources: ["crd", "ingress", "gateway-httproute"]
+    # No gateway-httproute until each class swaps: every host has a route
+    # beside its Ingress, and both would publish the same name. At the swap
+    # the Gateway takes nginx's address, so the Ingress record stays right.
+    sources: ["crd", "ingress"]
     domainFilters: ["${SECRET_DOMAIN:=internal}"]
     serviceMonitor:
       enabled: true

@@ -133,6 +133,23 @@ spec:
           http:
             port: *port
 
+    # Gateway API routes beside the Ingress, same hosts and backends. DNS
+    # stays on nginx until the swap, when the Gateway takes nginx's address.
+    # request 0s turns off Envoy's 15s default, which would cut long requests.
+    route:
+      app:
+        hostnames:
+          - '{{ .Release.Name }}.${SECRET_DOMAIN:=internal}'
+        parentRefs:
+          - name: internal
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - name: app
+                port: 8686
+            timeouts:
+              request: 0s
     ingress:
       app:
         className: internal
