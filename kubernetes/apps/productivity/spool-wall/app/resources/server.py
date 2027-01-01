@@ -1,4 +1,4 @@
-"""Spool Wall: a read-only wall of your Spoolman spools, small enough to take in at a glance.
+"""Spool Wall: a read-only wall of your Spoolman spools, grouped by location.
 
 Serves the page files beside it and one JSON endpoint that reads the spool list
 from Spoolman. It never writes to Spoolman. Standard library only.

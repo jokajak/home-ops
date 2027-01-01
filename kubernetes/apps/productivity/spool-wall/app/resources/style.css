@@ -10,7 +10,7 @@
 	--hub: #7d8288;
 	--accent: #1b1c1e;
 	--on-accent: #ffffff;
-	--row: 74px;
+	--row: 150px;
 }
 @media (prefers-color-scheme: dark) {
 	:root {
@@ -155,8 +155,8 @@ h1 {
 }
 #wall h2 {
 	margin: 0;
-	padding: 4px 6px 0;
-	font-size: 14px;
+	padding: 6px 6px 2px;
+	font-size: 16px;
 	overflow-wrap: anywhere;
 }
 #wall small {
@@ -169,19 +169,19 @@ h1 {
 	flex-wrap: wrap;
 	background-image: linear-gradient(
 		transparent 0,
-		transparent 46px,
-		var(--board) 46px,
-		var(--board) 50px,
-		var(--edge) 50px,
-		var(--edge) 52px,
-		transparent 52px
+		transparent 111px,
+		var(--board) 111px,
+		var(--board) 119px,
+		var(--edge) 119px,
+		var(--edge) 123px,
+		transparent 123px
 	);
 	background-size: 100% var(--row);
 	background-repeat: repeat-y;
 }
 .spool {
 	position: relative;
-	width: 60px;
+	width: 112px;
 	height: var(--row);
 	padding: 4px 0 0;
 	border: 0;
@@ -190,30 +190,30 @@ h1 {
 }
 .spool svg {
 	display: block;
-	width: 44px;
-	height: 42px;
-	margin: 0 auto 8px;
+	width: 112px;
+	height: 108px;
+	margin: 0 auto 12px;
 }
 .spool span {
 	display: block;
 	overflow: hidden;
 	white-space: nowrap;
 	text-overflow: ellipsis;
-	font-size: 11px;
-	line-height: 16px;
+	font-size: 13px;
+	line-height: 18px;
 	color: var(--soft);
 }
 .spool b {
 	position: absolute;
-	top: 1px;
-	right: 1px;
-	min-width: 18px;
-	padding: 0 4px;
-	border-radius: 9px;
+	top: 3px;
+	right: 3px;
+	min-width: 24px;
+	padding: 0 6px;
+	border-radius: 12px;
 	background: var(--accent);
 	color: var(--on-accent);
-	font-size: 12px;
-	line-height: 18px;
+	font-size: 15px;
+	line-height: 24px;
 }
 .archived {
 	opacity: 0.5;
@@ -283,16 +283,6 @@ h1 {
 }
 .big-ask {
 	font-size: 48px;
-}
-/* On the wall it is small: thicker lines, no windings. */
-.spool .rim {
-	stroke-width: 6;
-}
-.spool .spokes {
-	stroke-width: 5;
-}
-.spool .wind {
-	display: none;
 }
 
 dialog {
