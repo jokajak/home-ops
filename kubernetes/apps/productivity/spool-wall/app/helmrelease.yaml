@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
-# Spool Wall — the spools in Spoolman drawn small, grouped by location, at /wall on
+# Spool Wall — the spools in Spoolman on shelves, grouped by location, at /wall on
 # Spoolman's own address. It only reads from Spoolman and stores nothing.
 #
 # The app is the handful of files in ./resources, run by a stock Python image.
