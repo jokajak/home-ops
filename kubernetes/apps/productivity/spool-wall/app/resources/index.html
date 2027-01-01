@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="color-scheme" content="light dark" />
+		<title>Spool Wall</title>
+		<link rel="icon" href="icon.svg" />
+		<link rel="stylesheet" href="style.css" />
+		<script type="module" src="app.js"></script>
+	</head>
+	<body>
+		<header>
+			<h1>Spool Wall</h1>
+			<p id="count" role="status"></p>
+			<input id="search" type="search" placeholder="Name, maker, material" aria-label="Search spools" />
+			<div id="by" class="switch" role="group" aria-label="Arrange by">
+				<button type="button" value="color">Color</button>
+				<button type="button" value="material">Material</button>
+				<button type="button" value="location">Location</button>
+			</div>
+			<label class="check"><input id="archived" type="checkbox" /> Archived</label>
+		</header>
+		<div id="dots" role="group" aria-label="Show one color"></div>
+		<p id="problem" role="alert" hidden></p>
+		<main>
+			<ul id="wall"></ul>
+			<p id="none" hidden></p>
+		</main>
+		<dialog id="sheet" aria-label="Spool">
+			<div id="detail"></div>
+			<form method="dialog"><button>Close</button></form>
+		</dialog>
+	</body>
+</html>
