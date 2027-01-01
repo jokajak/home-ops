@@ -1,0 +1,118 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+# Spool Wall — every spool in Spoolman on a shelf, arranged by color, at /wall on
+# Spoolman's own address. It only reads from Spoolman and stores nothing.
+#
+# The app is the handful of files in ./resources, run by a stock Python image.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: spool-wall
+  namespace: productivity
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 3.7.3
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+      interval: 30m
+  maxHistory: 2
+  install:
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    controllers:
+      spool-wall:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: docker.io/library/python
+              tag: 3.15.3-alpine
+            command: ["python", "/app/server.py"]
+            env:
+              SPOOLMAN_URL: http://spoolman.productivity:8000
+              SPOOLMAN_LINK: https://spoolman.${SECRET_DOMAIN:=internal}
+              BASE_PATH: /wall
+              PORT: &port 8080
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: *port
+                  periodSeconds: 30
+                  timeoutSeconds: 3
+                  failureThreshold: 5
+              readiness: *probe
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 5m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+    service:
+      app:
+        controller: spool-wall
+        ports:
+          http:
+            port: *port
+    ingress:
+      app:
+        enabled: true
+        # LAN only
+        className: internal
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: Spool Wall
+          gethomepage.dev/description: Filament spools by color
+          gethomepage.dev/group: Home
+          gethomepage.dev/icon: spoolman.svg
+          gethomepage.dev/href: https://spoolman.${SECRET_DOMAIN:=internal}/wall
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=spool-wall
+        hosts:
+          # Spoolman's own ingress has the rest of this hostname.
+          - host: &host spoolman.${SECRET_DOMAIN:=internal}
+            paths:
+              - path: /wall
+                pathType: Prefix
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts:
+              - *host
+            secretName: wildcard-cert-tls
+    persistence:
+      app:
+        type: configMap
+        name: spool-wall
+        globalMounts:
+          - path: /app
+            readOnly: true

@@ -1,0 +1,26 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: productivity
+labels:
+  - pairs:
+      app.kubernetes.io/name: spool-wall
+      app.kubernetes.io/instance: spool-wall
+      app.kubernetes.io/part-of: spool-wall
+resources:
+  - ./helmrelease.yaml
+configMapGenerator:
+  - name: spool-wall
+    files:
+      - ./resources/server.py
+      - ./resources/index.html
+      - ./resources/style.css
+      - ./resources/wall.js
+      - ./resources/app.js
+      - ./resources/icon.svg
+generatorOptions:
+  disableNameSuffixHash: true
+  annotations:
+    # The scripts use ${...} themselves.
+    kustomize.toolkit.fluxcd.io/substitute: disabled
