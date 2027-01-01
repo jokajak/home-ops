@@ -43,7 +43,9 @@ spec:
               tag: 3.15.3-alpine
             command: ["python", "/app/server.py"]
             env:
-              SPOOLMAN_URL: http://spoolman.productivity:8000
+              # The short name: Spoolman refuses names with a dot that aren't in its
+              # SPOOLMAN_ALLOWED_HOSTS.
+              SPOOLMAN_URL: http://spoolman:8000
               SPOOLMAN_LINK: https://spoolman.${SECRET_DOMAIN:=internal}
               BASE_PATH: /wall
               PORT: &port 8080
