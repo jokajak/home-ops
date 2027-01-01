@@ -237,6 +237,24 @@ spec:
           proxy:
             port: 8888
 
+    # Gateway API route beside the Ingress, same host and backend. DNS
+    # stays on nginx until the swap, when the Gateway takes nginx's address.
+    # request 0s turns off Envoy's 15s default, which would cut long requests.
+    route:
+      app:
+        hostnames:
+          - qbittorrent.${SECRET_DOMAIN:=internal}
+        parentRefs:
+          - name: internal
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - name: app
+                port: *port
+            timeouts:
+              request: 0s
+
     ingress:
       app:
         className: "internal"

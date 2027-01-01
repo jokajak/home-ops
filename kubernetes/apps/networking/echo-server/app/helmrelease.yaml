@@ -106,9 +106,23 @@ spec:
                   port: http
         tls:
           - hosts: [*host]
-    # Canary hosts on the two Gateways. The real echo-server host stays on
-    # nginx above until the external batch.
+    # Canary hosts on the two Gateways, plus the real echo-server host
+    # beside its Ingress. DNS for the real host stays on nginx until the
+    # external swap, when the external Gateway takes nginx's address.
     route:
+      app:
+        hostnames: ["echo-server.${SECRET_DOMAIN:=internal}"]
+        parentRefs:
+          - name: external
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - name: app
+                port: *port
+            # Envoy's default 15s route timeout would cut long requests.
+            timeouts:
+              request: 0s
       gw-internal:
         hostnames: ["echo-gw-int.${SECRET_DOMAIN:=internal}"]
         parentRefs:
