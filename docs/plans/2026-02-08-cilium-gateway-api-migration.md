@@ -350,8 +350,7 @@ One merge:
 4. Homepage: `gateway: true` in its `kubernetes.yaml`, read access to `httproutes` and `gateways`,
    and the `gethomepage.dev/*` annotations moved from each internal Ingress to its route.
 5. UniFi OS serves HTTPS only, with a self-signed certificate for `unifi.local` (a DNS SAN too).
-   The swap leaves it without a route (chosen 2027-01-01, so the swap doesn't wait on the
-   certificate); a follow-up adds the route. Its route has a `BackendTLSPolicy` with `hostname: unifi.local` and that certificate, as the CA,
+   Its route has a `BackendTLSPolicy` with `hostname: unifi.local` and that certificate, as the CA,
    in a ConfigMap (`ca.crt`). Cilium 1.20 supports BackendTLSPolicy with ConfigMap CA refs and
    checks the SAN. The certificate expires 2029-03-28; a new one means a new `ca.crt`.
 

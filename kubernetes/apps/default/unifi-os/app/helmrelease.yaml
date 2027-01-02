@@ -131,9 +131,31 @@ spec:
             port: 10001
             targetPort: 10002
             protocol: UDP
-    # No route yet: UniFi OS serves HTTPS only, self-signed for unifi.local,
-    # and the Gateway must be told to trust that certificate first. The web
-    # page is at UniFi OS's own address until the follow-up adds the route.
+    # UniFi OS serves HTTPS only, with a self-signed certificate for
+    # unifi.local. backendtlspolicy.yaml has the Gateway trust exactly that
+    # certificate (it expires 2029-03-28; a new one means updating the
+    # ConfigMap there). request 0s turns off Envoy's 15s default.
+    route:
+      app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: UniFi
+          gethomepage.dev/description: UniFi OS Server
+          gethomepage.dev/group: Admin
+          gethomepage.dev/icon: unifi.svg
+          gethomepage.dev/pod-selector: app.kubernetes.io/name=unifi-os
+        hostnames:
+          - unifi.${SECRET_DOMAIN:=internal}
+        parentRefs:
+          - name: internal
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - name: main
+                port: 443
+            timeouts:
+              request: 0s
     persistence:
       data:
         enabled: true
