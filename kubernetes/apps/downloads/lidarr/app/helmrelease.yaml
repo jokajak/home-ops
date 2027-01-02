@@ -51,7 +51,7 @@ spec:
               repository: ghcr.io/home-operations/lidarr
               # Newest stable release. This image follows Lidarr's develop branch,
               # so 4.0.0 is a pre-release.
-              tag: 3.2.1.5196
+              tag: 4.0.0.5292
             # The image has no UMASK knob, so set 0002 before its entrypoint.
             # New folders then keep group write and, under the setgid media
             # folders, the media group, so the NAS group can manage them too.
