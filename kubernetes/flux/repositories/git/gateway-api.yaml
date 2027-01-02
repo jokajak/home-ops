@@ -12,7 +12,7 @@ spec:
   interval: 2h
   url: "https://github.com/kubernetes-sigs/gateway-api.git"
   ref:
-    tag: "v1.6.3"
+    tag: "v1.7.1"
   ignore: |
     # exclude all, then re-include config/crd/standard one level at a time:
     # gitignore cannot re-include a path whose parent directory is excluded.
